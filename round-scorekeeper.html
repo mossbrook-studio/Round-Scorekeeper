@@ -1085,6 +1085,7 @@
         <div class="brand-links">
           <button type="button" class="history-link" id="btn-view-history-setup">Player History</button>
           <button type="button" class="history-link" id="btn-how-it-works">How it works</button>
+          <button type="button" class="history-link" id="btn-party-setup">Party TV</button>
         </div>
       </div>
 
@@ -1230,7 +1231,7 @@
 <ul class="guide-list"><li>If players tie for the lowest score, every tied player is credited with a win.</li><li>Players are matched by name, ignoring capital letters, so &quot;sam&quot; and &quot;Sam&quot; are the same person.</li></ul>
 </section>
 <section class="guide-section" id="guide-tips"><h2 class="display">Tips and answers to common questions</h2>
-<ul class="guide-list"><li>Is my game saved? Yes. The current game and Player History save automatically after every change, so you can close the app or lock your device and come back to it.</li><li>Can I change a player&#x27;s name or add a player mid-game? No. Names and the number of players are fixed once a game starts. Start a new game if you need to change them.</li><li>Can I change how the game ends mid-game? No, it is set when the game starts.</li><li>Did I enter a round for the wrong game? Tap the round&#x27;s edit link (or anywhere in its row) to correct it, or tap New Game and start again. An unfinished game doesn&#x27;t affect Player History.</li><li>Are my scores shared with other devices? No. Each device keeps its own games and history.</li></ul>
+<ul class="guide-list"><li>Is my game saved? Yes. The current game and Player History save automatically after every change, so you can close the app or lock your device and come back to it.</li><li>Can I change a player&#x27;s name or add a player mid-game? No. Names and the number of players are fixed once a game starts. Start a new game if you need to change them.</li><li>Can I change how the game ends mid-game? No, it is set when the game starts.</li><li>Did I enter a round for the wrong game? Tap the round&#x27;s edit link (or anywhere in its row) to correct it, or tap New Game and start again. An unfinished game doesn&#x27;t affect Player History.</li><li>Are my scores shared with other devices? No. Each device keeps its own games and history. The one exception is Party TV, which you turn on yourself: it sends the names and scores of the game on screen to a party scoreboard page until you turn it off.</li></ul>
 <ul class="guide-list"><li>Add it to your home screen: in Safari tap the Share button, then Add to Home Screen. It opens full screen like an app.</li><li>The web version and the iPhone/iPad app keep separate histories.</li></ul>
 </section>
 <section class="guide-section" id="guide-about"><h2 class="display">About this app</h2>
@@ -1249,6 +1250,7 @@
         <div class="felt-title display" id="game-round-label">Round 1</div>
         <div class="felt-actions">
           <button class="btn secondary guide-q" id="btn-open-guide-game" aria-label="How to use this app" style="color:#F3F1E6;border-color:rgba(255,255,255,0.35);">?</button>
+          <button class="btn secondary" id="btn-party-game" style="color:#F3F1E6;border-color:rgba(255,255,255,0.35);">TV</button>
           <button class="btn secondary" id="btn-view-history-game" style="color:#F3F1E6;border-color:rgba(255,255,255,0.35);">History</button>
           <button class="btn secondary" id="btn-new-game" style="color:#F3F1E6;border-color:rgba(255,255,255,0.35);">New Game</button>
         </div>
@@ -1300,6 +1302,29 @@
     <div class="modal-actions">
       <button class="btn secondary" id="btn-clear-history">Clear History</button>
       <button class="btn" id="btn-close-history">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="party-modal">
+  <div class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="party-title">
+    <h2 id="party-title">Party TV</h2>
+    <p>Show this game on a shared scoreboard, such as a TV at a party. On the screen, open <b id="party-url"></b> and enter the same code.</p>
+    <div class="field-group">
+      <label class="field-label" for="party-code">Party code</label>
+      <input type="text" id="party-code" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="e.g. NYE2026" style="max-width:none;">
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="party-table">Table name</label>
+      <input type="text" id="party-table" maxlength="24" autocapitalize="words" autocomplete="off" placeholder="Table 1" style="max-width:none;">
+      <div class="hint">Give every game its own table name.</div>
+    </div>
+    <div class="error-text" id="party-error" role="alert"></div>
+    <div class="hint" id="party-status" role="status"></div>
+    <div class="hint">While this is on, player names and scores are sent to the party scoreboard and deleted automatically after 12 hours. Nothing else is sent. Turn it off to stop.</div>
+    <div class="modal-actions">
+      <button class="btn secondary" id="party-close">Close</button>
+      <button class="btn" id="party-toggle">Turn on</button>
     </div>
   </div>
 </div>
@@ -1452,6 +1477,7 @@
 
   // Leaves the current game. A finished game is already in Player History; an abandoned one never is.
   function closeGame() {
+    partyGameClosing();
     syncHistory();
     writeJSON(BASE_HISTORY_KEY, null);
     setSkipCurrentGame(false);
@@ -1819,6 +1845,17 @@
       feltMetaEl.appendChild(leaderChip);
     }
 
+    if (party.on) {
+      var partyChip = document.createElement("button");
+      partyChip.type = "button";
+      partyChip.className = "chip chip-button";
+      partyChip.id = "party-chip";
+      partyChip.setAttribute("aria-label", "Party TV settings");
+      partyChip.addEventListener("click", openPartyModal);
+      feltMetaEl.appendChild(partyChip);
+      setPartyStatus(partyStatus === "off" ? "waiting" : partyStatus);
+    }
+
     // table head
     var starterIdx = gameOver ? -1 : currentStarterIndex();
     scoreboardHead.innerHTML = "<th>Round</th>" + displayOrder.map(function (i) {
@@ -1883,6 +1920,7 @@
 
     renderEntryPanel();
     save();
+    partyPush();
   }
 
   function renderEntryPanel() {
@@ -2244,6 +2282,189 @@
       if (state) renderEntryPanel();
     });
   });
+
+  // ---------- party TV (optional shared scoreboard) ----------
+  // Off unless the user turns it on. While on, the current game (names, rounds, scores) is sent to the
+  // party scoreboard page after every change, so several tables can be shown together on one screen.
+
+  var PARTY_API = "https://round-party.mpraska.workers.dev";
+  var PARTY_KEY = "round-scorekeeper-party-v1";
+  var party = loadParty();
+  var partyStatus = "off"; // off | waiting | sending | ok | offline | rejected
+  var partyTimer = null;
+  var partySending = false;
+  var partyDirty = false;
+
+  function cleanPartyCode(c) { return String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20); }
+
+  function loadParty() {
+    var p = readJSON(PARTY_KEY);
+    if (!p || typeof p !== "object") p = {};
+    var code = cleanPartyCode(p.code);
+    return { code: code, table: String(p.table || "").trim().slice(0, 24) || "Table 1", on: p.on === true && code.length >= 3 };
+  }
+
+  function saveParty() { writeJSON(PARTY_KEY, party); }
+
+  function partyTableId(name) {
+    return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "table";
+  }
+
+  function partyUrl(code, table) {
+    return PARTY_API + "/api/party/" + encodeURIComponent(code) + "/table/" + partyTableId(table);
+  }
+
+  function partySnapshot() {
+    var over = isGameOver();
+    return {
+      v: 1,
+      name: party.table,
+      players: state.players.slice(),
+      rounds: state.rounds.map(function (r) {
+        return { s: r.scores.map(function (x) { return Math.max(0, Number(x) || 0); }), o: (r.wentOutIndex === null || r.wentOutIndex === undefined) ? -1 : r.wentOutIndex };
+      }),
+      over: over,
+      winners: over ? winnerIndices() : [],
+      starter: over ? -1 : currentStarterIndex(),
+      endMode: state.endMode,
+      target: state.targetScore || 0,
+      totalRounds: state.totalRounds || 0
+    };
+  }
+
+  // Called whenever the game on screen changes. Waits a moment so quick edits go out together.
+  function partyPush() {
+    if (!party.on || !state) return;
+    partyDirty = true;
+    setPartyStatus("sending");
+    schedulePartySend(300);
+  }
+
+  function schedulePartySend(ms) {
+    clearTimeout(partyTimer);
+    partyTimer = setTimeout(partySend, ms);
+  }
+
+  function partySend() {
+    if (!party.on || !state || partySending) return;
+    partyDirty = false;
+    partySending = true;
+    var failed = function (rejected) {
+      partySending = false;
+      if (rejected) { setPartyStatus("rejected"); return; }
+      partyDirty = true;
+      setPartyStatus("offline");
+      schedulePartySend(5000); // keeps trying until the connection is back
+    };
+    fetch(partyUrl(party.code, party.table), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(partySnapshot())
+    }).then(function (r) {
+      if (r.status >= 400 && r.status < 500) { failed(true); return; }
+      if (!r.ok) throw new Error("server");
+      partySending = false;
+      if (partyDirty) schedulePartySend(0); else setPartyStatus("ok");
+    }).catch(function () { failed(false); });
+  }
+
+  function partyRemove(code, table) {
+    try { fetch(partyUrl(code, table), { method: "DELETE", keepalive: true }).catch(function () {}); } catch (e) {}
+  }
+
+  // A game that is abandoned disappears from the scoreboard; a finished one stays up until the next game replaces it.
+  function partyGameClosing() {
+    if (!party.on) return;
+    clearTimeout(partyTimer);
+    partyDirty = false;
+    if (state && !isGameOver()) partyRemove(party.code, party.table);
+    setPartyStatus("waiting");
+  }
+
+  var PARTY_STATUS_TEXT = {
+    off: "Off.",
+    waiting: "On. Start a game and it will appear on the party scoreboard.",
+    sending: "Sending…",
+    ok: "Live on the party scoreboard.",
+    offline: "Can’t reach the scoreboard. It will keep trying.",
+    rejected: "The scoreboard did not accept this game (the party may be full)."
+  };
+  var PARTY_CHIP_TEXT = { waiting: "TV on", sending: "TV …", ok: "TV live", offline: "TV offline", rejected: "TV problem" };
+
+  function setPartyStatus(s) {
+    partyStatus = party.on ? s : "off";
+    var line = document.getElementById("party-status");
+    if (line) line.textContent = PARTY_STATUS_TEXT[partyStatus] || "";
+    var chip = document.getElementById("party-chip");
+    if (chip) chip.textContent = "📺 " + (PARTY_CHIP_TEXT[partyStatus] || "TV");
+  }
+
+  var partyModal = document.getElementById("party-modal");
+  var partyCodeInput = document.getElementById("party-code");
+  var partyTableInput = document.getElementById("party-table");
+  var partyError = document.getElementById("party-error");
+  var partyToggle = document.getElementById("party-toggle");
+  var partyReturnFocus = null;
+
+  function syncPartyModal() {
+    partyCodeInput.value = party.code;
+    partyTableInput.value = party.table;
+    partyCodeInput.disabled = party.on;
+    partyTableInput.disabled = party.on;
+    partyToggle.textContent = party.on ? "Turn off" : "Turn on";
+    partyError.textContent = "";
+    setPartyStatus(party.on ? (state ? partyStatus : "waiting") : "off");
+  }
+
+  function openPartyModal() {
+    partyReturnFocus = document.activeElement;
+    document.getElementById("party-url").textContent = new URL("party.html", location.href).href.replace(/^https?:\/\//, "");
+    syncPartyModal();
+    partyModal.classList.add("active");
+    (party.on ? partyToggle : partyCodeInput).focus();
+  }
+
+  function closePartyModal() {
+    partyModal.classList.remove("active");
+    if (partyReturnFocus && document.body.contains(partyReturnFocus) && partyReturnFocus.offsetParent !== null) partyReturnFocus.focus();
+  }
+
+  partyToggle.addEventListener("click", function () {
+    if (party.on) {
+      clearTimeout(partyTimer);
+      partyDirty = false;
+      if (state && !isGameOver()) partyRemove(party.code, party.table);
+      party.on = false;
+      saveParty();
+      setPartyStatus("off");
+      syncPartyModal();
+      if (state) renderGame();
+      return;
+    }
+    var code = cleanPartyCode(partyCodeInput.value);
+    var table = partyTableInput.value.trim().slice(0, 24);
+    if (code.length < 3) { partyError.textContent = "Enter a party code of at least 3 letters or numbers."; partyCodeInput.focus(); return; }
+    if (!table) { partyError.textContent = "Enter a table name."; partyTableInput.focus(); return; }
+    party = { code: code, table: table, on: true };
+    saveParty();
+    setPartyStatus("waiting");
+    syncPartyModal();
+    if (state) { renderGame(); } // renderGame sends the game that is on screen
+  });
+
+  partyCodeInput.addEventListener("input", function () {
+    var c = cleanPartyCode(partyCodeInput.value);
+    if (c !== partyCodeInput.value) partyCodeInput.value = c;
+    partyError.textContent = "";
+  });
+  partyTableInput.addEventListener("input", function () { partyError.textContent = ""; });
+  document.getElementById("party-close").addEventListener("click", closePartyModal);
+  partyModal.addEventListener("click", function (event) { if (event.target === partyModal) closePartyModal(); });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && partyModal.classList.contains("active")) closePartyModal();
+  });
+  document.getElementById("btn-party-setup").addEventListener("click", openPartyModal);
+  document.getElementById("btn-party-game").addEventListener("click", openPartyModal);
 
   // ---------- init ----------
 

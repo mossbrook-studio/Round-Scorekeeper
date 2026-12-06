@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Party Scoreboard">
+<meta name="theme-color" content="#081F16">
+<meta name="robots" content="noindex">
+<title>Round Scorekeeper Party Scoreboard</title>
+<style>
+  @font-face { font-family: "Anton"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/anton-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Libre Franklin"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("fonts/libre-franklin-latin.woff2") format("woff2"); }
+  :root {
+    --bg: #081F16;
+    --card: #123A2B;
+    --card-deep: #0F3324;
+    --line: #25503E;
+    --text: #F3F1E6;
+    --soft: #A9C4B6;
+    --gold: #E0B84E;
+    --gold-bg: rgba(224, 184, 78, 0.16);
+    --accent: #E2694C;
+    --ok: #86C8A8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); color: var(--text);
+    font-family: "Libre Franklin", -apple-system, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+  .display { font-family: "Anton", "DIN Condensed", "Arial Narrow", Impact, sans-serif; font-weight: 400; letter-spacing: 0.02em; text-transform: uppercase; }
+
+  #app { height: 100%; display: flex; flex-direction: column; padding: max(1.6vmin, env(safe-area-inset-top)) 2vmin 2vmin; gap: 1.6vmin; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 2vw; flex: none; }
+  .brand { display: flex; align-items: baseline; gap: 1.4vmin; }
+  .brand .big { font-size: 5.2vmin; line-height: 1; color: var(--text); }
+  .brand .small { font-size: 2.2vmin; letter-spacing: 0.32em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
+  .top-right { display: flex; align-items: center; gap: 2.4vmin; font-size: 2.6vmin; color: var(--soft); text-align: right; }
+  #countdown { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
+  #clock { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+  .code-pill { border: 1px solid var(--line); border-radius: 999px; padding: 0.6vmin 1.6vmin; font-size: 2vmin; letter-spacing: 0.12em; font-weight: 700; color: var(--soft); }
+
+  #grid { flex: 1; min-height: 0; display: grid; gap: 1.6vmin; }
+  .card { background: var(--card); border: 0.35vmin solid var(--line); border-radius: 2vmin; padding: 1.8vmin 2.2vmin; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; transition: border-color .4s, background .4s; }
+  .card.over { border-color: var(--gold); background: linear-gradient(180deg, #1B3F2E 0%, var(--card) 60%); }
+  .card.idle { opacity: 0.62; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0.6vmin 1.5vmin; flex: none; margin-bottom: 1.2vmin; }
+  .card-head h2 { font-size: 4.2vmin; line-height: 1.05; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chips { display: flex; gap: 1vmin; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { font-size: 1.9vmin; font-weight: 700; letter-spacing: 0.04em; border: 1px solid var(--line); border-radius: 999px; padding: 0.5vmin 1.5vmin; color: var(--soft); white-space: nowrap; }
+  .chip.gold { color: var(--gold); border-color: rgba(224, 184, 78, 0.55); background: var(--gold-bg); }
+  .chip.idle { color: var(--accent); border-color: rgba(226, 105, 76, 0.5); }
+
+  .winner { flex: none; display: flex; align-items: center; gap: 1.6vmin; background: var(--gold-bg); border: 1px solid rgba(224, 184, 78, 0.5); border-radius: 1.4vmin; padding: 1.2vmin 2vmin; margin-bottom: 1.2vmin; }
+  .winner .trophy { font-size: 4.6vmin; line-height: 1; }
+  .winner .who { font-size: 3.6vmin; line-height: 1.05; color: var(--gold); }
+  .winner .sub { font-size: 1.9vmin; color: var(--soft); margin-top: 0.4vmin; }
+
+  .rows { list-style: none; flex: 1; min-height: 0; display: grid; gap: 0.7vmin; container-type: size; }
+  .row { position: relative; display: grid; grid-template-columns: 1.3em 1fr auto 2.7em; align-items: center; column-gap: 0.7em; border-radius: 1.1vmin; padding: 0 0.8em; overflow: hidden; background: var(--card-deep);
+    font-size: min(calc(100cqh / var(--n) * 0.46), 5.6cqw, 4.4vmin); min-height: 0; }
+  .row .bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(134, 200, 168, 0.17); transition: width .7s ease; z-index: 0; }
+  .row > :not(.bar) { position: relative; z-index: 1; }
+  .row.lead { background: #2A2B16; }
+  .row.lead .bar { background: rgba(224, 184, 78, 0.28); }
+  .row .rank { font-family: "Anton", Impact, sans-serif; color: var(--soft); text-align: center; }
+  .row.lead .rank { color: var(--gold); }
+  .row .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .row .name .starts { margin-left: 0.55em; font-size: 0.62em; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; vertical-align: 0.12em; }
+  .row .last { font-size: 0.62em; font-weight: 700; color: var(--soft); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .row .last.won { color: var(--ok); }
+  .row .total { font-family: "Anton", Impact, sans-serif; font-size: 1.25em; text-align: right; font-variant-numeric: tabular-nums; }
+  .row.lead .total { color: var(--gold); }
+  .row.lead .name::before { content: "\265B\00a0"; color: var(--gold); }
+
+  .empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2vmin; color: var(--soft); }
+  .empty .big { font-size: 9vmin; color: var(--text); }
+  .empty .code { font-size: 12vmin; color: var(--gold); letter-spacing: 0.08em; }
+  .empty p { font-size: 2.8vmin; max-width: 70vw; line-height: 1.4; }
+
+  .setup { max-width: 520px; margin: auto; display: flex; flex-direction: column; gap: 14px; text-align: center; padding: 20px; }
+  .setup h1 { font-size: 40px; }
+  .setup input { font: inherit; font-size: 28px; text-align: center; text-transform: uppercase; letter-spacing: 0.12em; padding: 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--card-deep); color: var(--text); width: 100%; }
+  .setup button { font: inherit; font-weight: 800; font-size: 22px; padding: 14px; border: 0; border-radius: 12px; background: var(--gold); color: #2B2008; cursor: pointer; }
+  .setup p { color: var(--soft); line-height: 1.4; }
+
+  #status { font-size: 2vmin; color: var(--soft); display: flex; align-items: center; gap: 0.8vmin; white-space: nowrap; }
+  #status i { width: 1.2vmin; height: 1.2vmin; border-radius: 50%; background: var(--ok); display: inline-block; }
+  #status.bad i { background: var(--accent); }
+  #status.bad { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) { .row .bar, .card { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="brand"><span class="big display">Party Scoreboard</span><span class="small">Round Scorekeeper</span></div>
+    <div class="top-right"><span id="countdown"></span><span id="status"><i></i><span id="status-text">Connecting…</span></span><span class="code-pill" id="code-pill"></span><span id="clock"></span></div>
+  </div>
+  <div id="grid"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Where the party server lives. Must match PARTY_API in the scorekeeper.
+  var PARTY_API = "https://round-party.mpraska.workers.dev";
+  var CODE_KEY = "round-scorekeeper-party-view-code-v1";
+  var POLL_MS = 2000;
+  var IDLE_MS = 15 * 60 * 1000;
+
+  var gridEl = document.getElementById("grid");
+  var statusEl = document.getElementById("status");
+  var statusText = document.getElementById("status-text");
+  var codePill = document.getElementById("code-pill");
+  var code = "";
+  var cards = {};      // table id -> { el, sig }
+  var lastTables = []; // latest data, to refresh the idle labels
+  var lastOk = 0;
+  var serverSkew = 0;  // server time minus this device's time
+
+  function clean(c) { return String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20); }
+  function store(c) { try { localStorage.setItem(CODE_KEY, c); } catch (e) {} }
+  function recall() { try { return localStorage.getItem(CODE_KEY) || ""; } catch (e) { return ""; } }
+
+  function init() {
+    var fromUrl = clean(new URLSearchParams(location.search).get("code"));
+    code = fromUrl || clean(recall());
+    if (code.length >= 3) {
+      store(code);
+      codePill.textContent = code;
+      poll();
+      setInterval(poll, POLL_MS);
+      keepAwake();
+    } else {
+      showSetup();
+    }
+    tickClock();
+    setInterval(tickClock, 1000);
+  }
+
+  function showSetup() {
+    statusEl.style.display = "none";
+    codePill.style.display = "none";
+    gridEl.style.display = "flex";
+    gridEl.innerHTML = "";
+    var box = document.createElement("form");
+    box.className = "setup";
+    box.innerHTML = '<h1 class="display">Party code</h1><p>Type the party code you chose in Round Scorekeeper (Party TV).</p>' +
+      '<input id="code-input" autocomplete="off" autocapitalize="characters" maxlength="20" aria-label="Party code">' +
+      '<button type="submit">Show scoreboard</button>';
+    box.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var c = clean(document.getElementById("code-input").value);
+      if (c.length < 3) return;
+      location.search = "?code=" + encodeURIComponent(c);
+    });
+    gridEl.appendChild(box);
+  }
+
+  // ---------- fetching ----------
+
+  var inFlight = false;
+  function poll() {
+    if (inFlight) return;
+    inFlight = true;
+    var controller = ("AbortController" in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, 6000);
+    fetch(PARTY_API + "/api/party/" + encodeURIComponent(code), { cache: "no-store", signal: controller ? controller.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function (data) {
+        clearTimeout(timer);
+        inFlight = false;
+        lastOk = Date.now();
+        serverSkew = (data.now || Date.now()) - Date.now();
+        lastTables = data.tables || [];
+        render();
+        setStatus(true);
+      })
+      .catch(function () {
+        clearTimeout(timer);
+        inFlight = false;
+        if (Date.now() - lastOk > 8000) setStatus(false);
+      });
+  }
+
+  function setStatus(ok) {
+    statusEl.classList.toggle("bad", !ok);
+    statusText.textContent = ok ? "Live" : "Reconnecting…";
+  }
+
+  // ---------- rendering ----------
+
+  function render() {
+    var tables = lastTables;
+    var n = tables.length;
+
+    if (n === 0) {
+      Object.keys(cards).forEach(function (id) { delete cards[id]; });
+      gridEl.style.gridTemplateColumns = "1fr";
+      gridEl.style.gridTemplateRows = "1fr";
+      gridEl.innerHTML = '<div class="empty"><div class="big display">Waiting for games</div>' +
+        '<div class="code display">' + escapeHtml(code) + '</div>' +
+        '<p>In Round Scorekeeper, tap <b>Party TV</b>, enter this code and a table name, then start a game.</p></div>';
+      return;
+    }
+    if (gridEl.querySelector(".empty") || gridEl.querySelector(".setup")) gridEl.innerHTML = "";
+
+    // Layout follows the screen shape: a TV is wide, but an iPad mirrored to a TV keeps the iPad's shape.
+    var aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    var cols;
+    if (aspect < 1) cols = n <= 3 ? 1 : 2;
+    else if (aspect < 1.5) cols = n === 1 ? 1 : n <= 6 ? 2 : 3;
+    else cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4;
+    var rowsN = Math.ceil(n / cols);
+    gridEl.style.display = "grid";
+    gridEl.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
+    gridEl.style.gridTemplateRows = "repeat(" + rowsN + ", minmax(0, 1fr))";
+
+    var seen = {};
+    tables.forEach(function (t, idx) {
+      seen[t.id] = true;
+      var entry = cards[t.id];
+      var sig = JSON.stringify([t.name, t.players, t.rounds, t.over, t.winners, t.starter, t.endMode, t.target, t.totalRounds, isIdle(t)]);
+      if (!entry) {
+        entry = cards[t.id] = { el: document.createElement("section"), sig: "" };
+        entry.el.className = "card";
+      }
+      if (entry.sig !== sig) {
+        entry.sig = sig;
+        fillCard(entry.el, t);
+      }
+      // A lone card on the last row stretches across it.
+      entry.el.style.gridColumn = (cols > 1 && idx === n - 1 && n % cols === 1) ? "1 / -1" : "";
+      if (gridEl.children[idx] !== entry.el) gridEl.insertBefore(entry.el, gridEl.children[idx] || null);
+    });
+    Object.keys(cards).forEach(function (id) {
+      if (!seen[id]) { if (cards[id].el.parentNode) cards[id].el.parentNode.removeChild(cards[id].el); delete cards[id]; }
+    });
+  }
+
+  function isIdle(t) {
+    var now = Date.now() + serverSkew;
+    return now - t.updated > IDLE_MS;
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function fillCard(card, t) {
+    card.innerHTML = "";
+    var n = t.players.length;
+    var played = t.rounds.length;
+    var idle = isIdle(t);
+    card.classList.toggle("over", !!t.over);
+    card.classList.toggle("idle", idle && !t.over);
+
+    var head = el("div", "card-head");
+    head.appendChild(el("h2", "display", t.name));
+    var chips = el("div", "chips");
+    if (t.over) chips.appendChild(el("span", "chip gold", "Final"));
+    else {
+      var roundNo = played + 1;
+      var label = t.endMode === "once" ? "Round " + Math.min(roundNo, n) + " of " + n
+        : t.endMode === "rounds" ? "Round " + Math.min(roundNo, Math.max(t.totalRounds, 1)) + " of " + t.totalRounds
+        : "Round " + roundNo;
+      chips.appendChild(el("span", "chip", label));
+      if (t.endMode === "target") chips.appendChild(el("span", "chip", "Ends at " + t.target));
+    }
+    if (idle && !t.over) chips.appendChild(el("span", "chip idle", "Idle"));
+    head.appendChild(chips);
+    card.appendChild(head);
+
+    if (t.over && t.winners.length) {
+      var names = t.winners.map(function (i) { return t.players[i]; }).join(" & ");
+      var w = el("div", "winner");
+      w.appendChild(el("div", "trophy", "🏆"));
+      var box = el("div");
+      box.appendChild(el("div", "who display", names + (t.winners.length === 1 ? " wins!" : " tie!")));
+      box.appendChild(el("div", "sub", "Lowest score: " + t.totals[t.winners[0]] + " points"));
+      w.appendChild(box);
+      card.appendChild(w);
+    }
+
+    var order = t.players.map(function (_, i) { return i; }).sort(function (a, b) { return t.totals[a] - t.totals[b] || a - b; });
+    var min = Math.min.apply(null, t.totals);
+    var max = Math.max.apply(null, t.totals);
+    var base = Math.max(t.endMode === "target" ? t.target : 0, max, 1);
+    var last = played ? t.rounds[played - 1] : null;
+
+    var list = el("ol", "rows");
+    list.style.setProperty("--n", String(n));
+    list.style.gridTemplateRows = "repeat(" + n + ", minmax(0, 1fr))";
+    var rank = 0, prev = null;
+    order.forEach(function (pi, pos) {
+      if (t.totals[pi] !== prev) { rank = pos + 1; prev = t.totals[pi]; }
+      var isLead = played > 0 && t.totals[pi] === min;
+      var row = el("li", "row" + (isLead ? " lead" : ""));
+      var bar = el("div", "bar");
+      bar.style.width = (played ? Math.round(t.totals[pi] / base * 100) : 0) + "%";
+      row.appendChild(bar);
+      row.appendChild(el("span", "rank", played ? String(rank) : String(pi + 1)));
+      var name = el("span", "name", t.players[pi]);
+      if (!t.over && t.starter === pi) name.appendChild(el("span", "starts", "starts"));
+      row.appendChild(name);
+      if (last) {
+        var out = last.o === pi;
+        row.appendChild(el("span", "last" + (out ? " won" : ""), out ? "went out" : "+" + last.s[pi]));
+      } else row.appendChild(el("span", "last", ""));
+      row.appendChild(el("span", "total", String(t.totals[pi])));
+      list.appendChild(row);
+    });
+    card.appendChild(list);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
+  }
+
+  // ---------- clock and midnight countdown ----------
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function tickClock() {
+    var now = new Date();
+    document.getElementById("clock").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    var cd = document.getElementById("countdown");
+    if (now.getMonth() === 11 && now.getDate() === 31) {
+      var midnight = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0);
+      var s = Math.max(0, Math.floor((midnight - now) / 1000));
+      var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+      cd.textContent = s > 3600 * 6 ? "" : "Midnight in " + (h ? h + ":" + pad(m) : m) + ":" + pad(sec);
+      if (s > 3600 * 6) cd.textContent = "";
+    } else if (now.getMonth() === 0 && now.getDate() === 1 && now.getHours() === 0) {
+      cd.textContent = "Happy New Year!";
+    } else {
+      cd.textContent = "";
+    }
+    // Idle labels change with time, not with data.
+    if (lastTables.length && Math.floor(now.getTime() / 1000) % 15 === 0) render();
+  }
+
+  // ---------- keep the screen on ----------
+
+  function keepAwake() {
+    function request() {
+      try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(function () {}); } catch (e) {}
+    }
+    request();
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { request(); poll(); } });
+  }
+
+  window.addEventListener("resize", function () { if (lastTables.length) render(); });
+
+  init();
+})();
+</script>
+</body>
+</html>
