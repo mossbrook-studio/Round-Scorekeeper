@@ -33,10 +33,10 @@
   #app { height: 100%; display: flex; flex-direction: column; padding: max(1.6vmin, env(safe-area-inset-top)) 2vmin 2vmin; gap: 1.6vmin; }
 
   .top { display: flex; align-items: center; justify-content: space-between; gap: 2vw; flex: none; }
-  .brand { display: flex; align-items: baseline; gap: 1.4vmin; }
-  .brand .big { font-size: 5.2vmin; line-height: 1; color: var(--text); }
+  .brand { display: flex; align-items: baseline; gap: 1.4vmin; min-width: 0; }
+  .brand .big { font-size: 5.2vmin; line-height: 1; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .brand .small { font-size: 2.2vmin; letter-spacing: 0.32em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
-  .top-right { display: flex; align-items: center; gap: 2.4vmin; font-size: 2.6vmin; color: var(--soft); text-align: right; }
+  .top-right { flex: none; display: flex; align-items: center; gap: 2.4vmin; font-size: 2.6vmin; color: var(--soft); text-align: right; }
   #countdown { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
   #sound, #vol { font: inherit; font-size: 2vmin; font-weight: 700; color: var(--soft); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.6vmin 1.6vmin; cursor: pointer; white-space: nowrap; }
   #sound[hidden], #vol[hidden] { display: none; }
@@ -91,6 +91,8 @@
   #code-dialog { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(2, 10, 8, 0.85); }
   #code-dialog[hidden] { display: none; }
   #code-dialog .setup { background: var(--card); border: 1px solid var(--line); border-radius: 16px; width: min(520px, 90vw); margin: 0; padding: 28px; }
+  .setup label { text-align: left; color: var(--soft); font-size: 16px; font-weight: 700; margin-bottom: -6px; }
+  .setup input.plain { text-transform: none; letter-spacing: normal; font-size: 24px; }
   .setup button.danger { background: #B8442F; color: #FFF6EE; }
   .setup button:disabled { opacity: 0.6; cursor: default; }
   .setup .bad { color: var(--accent); font-weight: 700; }
@@ -156,7 +158,7 @@
 <body>
 <div id="app">
   <div class="top">
-    <div class="brand"><span class="big display">Party Scoreboard</span><span class="small">Round Scorekeeper</span></div>
+    <div class="brand"><span class="big display" id="party-title">Party Scoreboard</span><span class="small">Round Scorekeeper</span></div>
     <div class="top-right"><span id="countdown"></span><span id="status"><i></i><span id="status-text">Connecting…</span></span><button type="button" id="sound" hidden></button><button type="button" id="vol" hidden></button><button type="button" class="code-pill" id="code-pill" title="Change party code"></button><span id="clock"></span></div>
   </div>
   <div id="stage">
@@ -189,10 +191,34 @@
 
   function clean(c) { return String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20); }
   function store(c) { try { localStorage.setItem(CODE_KEY, c); } catch (e) {} }
+  var NAME_KEY = "round-scorekeeper-party-view-name-v1";
+  var partyName = "";
+  function cleanName(n) { return String(n || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40); }
+  function storeName(n) { try { localStorage.setItem(NAME_KEY, n); } catch (e) {} }
+  function recallName() { try { return localStorage.getItem(NAME_KEY) || ""; } catch (e) { return ""; } }
+  // The party name is typed on this device and shown only here. It is never sent to the server.
+  function applyName(n) {
+    partyName = cleanName(n);
+    document.getElementById("party-title").textContent = partyName || "Party Scoreboard";
+    fitTitle();
+    document.title = partyName ? partyName + " · Round Scorekeeper" : "Round Scorekeeper Party Scoreboard";
+  }
+  // A long name shrinks to fit the title bar (down to 55% of full size, then it is trimmed with "…").
+  function fitTitle() {
+    var t = document.getElementById("party-title");
+    t.style.fontSize = "";
+    if (t.scrollWidth <= t.clientWidth + 1) return;
+    var size = parseFloat(getComputedStyle(t).fontSize);
+    t.style.fontSize = Math.max(size * t.clientWidth / t.scrollWidth * 0.98, size * 0.55) + "px";
+  }
   function recall() { try { return localStorage.getItem(CODE_KEY) || ""; } catch (e) { return ""; } }
 
   function init() {
-    var fromUrl = clean(new URLSearchParams(location.search).get("code"));
+    var params = new URLSearchParams(location.search);
+    var nameFromUrl = cleanName(params.get("name"));
+    if (nameFromUrl) storeName(nameFromUrl);
+    applyName(nameFromUrl || recallName());
+    var fromUrl = clean(params.get("code"));
     code = fromUrl || clean(recall());
     if (code.length >= 3) {
       store(code);
@@ -220,11 +246,14 @@
     box.className = "setup";
     box.innerHTML = '<h1 class="display">Party code</h1><p>Type the party code you chose in Round Scorekeeper (Party TV).</p>' +
       '<input id="code-input" autocomplete="off" autocapitalize="characters" maxlength="20" aria-label="Party code">' +
+      '<label for="name-input">Party name (optional, shown in the title bar)</label>' +
+      '<input id="name-input" class="plain" autocomplete="off" maxlength="40" placeholder="Party Scoreboard">' +
       '<button type="submit">Show scoreboard</button>';
     box.addEventListener("submit", function (e) {
       e.preventDefault();
       var c = clean(document.getElementById("code-input").value);
       if (c.length < 3) return;
+      storeName(cleanName(document.getElementById("name-input").value));
       location.search = "?code=" + encodeURIComponent(c);
     });
     gridEl.appendChild(box);
@@ -240,16 +269,19 @@
     d.onclick = function (e) { if (e.target === d) close(); };
 
     function main() {
-      d.innerHTML = '<form class="setup"><h1 class="display">Party ' + escapeHtml(code) + '</h1>' +
-        '<p>Enter a different code to switch to another party.</p>' +
-        '<input id="code-change" autocomplete="off" autocapitalize="characters" maxlength="20" aria-label="New party code" placeholder="' + escapeHtml(code) + '">' +
-        '<button type="submit">Show this party</button>' +
+      d.innerHTML = '<form class="setup"><h1 class="display">Party settings</h1>' +
+        '<label for="name-change">Party name (shown in the title bar)</label>' +
+        '<input id="name-change" class="plain" autocomplete="off" maxlength="40" placeholder="Party Scoreboard" value="' + escapeHtml(partyName) + '">' +
+        '<label for="code-change">Party code (enter a different one to switch parties)</label>' +
+        '<input id="code-change" autocomplete="off" autocapitalize="characters" maxlength="20" aria-label="Party code" value="' + escapeHtml(code) + '">' +
+        '<button type="submit">Save</button>' +
         '<button type="button" class="secondary" id="code-cancel">Back to the scoreboard</button>' +
         '<button type="button" class="secondary" id="code-leave">Leave this party</button>' +
         '<button type="button" class="danger" id="code-end">End party and clear scores</button></form>';
       document.getElementById("code-cancel").onclick = close;
       document.getElementById("code-leave").onclick = function () {
         store("");
+        storeName("");
         location.href = location.pathname; // back to the party code screen
       };
       document.getElementById("code-end").onclick = confirmEnd;
@@ -257,10 +289,12 @@
         e.preventDefault();
         var c = clean(document.getElementById("code-change").value);
         if (c.length < 3) return;
-        if (c === code) { close(); return; }
+        var n = cleanName(document.getElementById("name-change").value);
+        storeName(n);
+        if (c === code) { applyName(n); close(); return; }
         location.search = "?code=" + encodeURIComponent(c);
       });
-      document.getElementById("code-change").focus();
+      document.getElementById("name-change").focus();
     }
 
     function confirmEnd() {
@@ -658,6 +692,7 @@
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function tickClock() {
+    fitTitle();
     var now = new Date();
     document.getElementById("clock").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     // Idle labels change with time, not with data.
@@ -860,7 +895,7 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { request(); poll(); nyeTick(); } });
   }
 
-  window.addEventListener("resize", function () { if (lastTables.length) render(); });
+  window.addEventListener("resize", function () { fitTitle(); if (lastTables.length) render(); });
 
   init();
 })();
