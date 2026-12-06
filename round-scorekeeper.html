@@ -28,11 +28,12 @@
     --panel-soft: #F7F4EB;
     --ink: #1C1A17;
     --ink-soft: #6B6553;
-    --ink-faint: #9B947E;
+    --ink-faint: #6F6853;
     --line: #DAD4C2;
-    --accent: #C1442C;
+    --field-line: #857E67;
+    --accent: #B03A24;
     --accent-ink: #FFF7F0;
-    --gold: #A9791F;
+    --gold: #8A6112;
     --gold-ink: #4A3810;
     --gold-bg: #FBF0D6;
     --gold-line: #E4C878;
@@ -51,8 +52,9 @@
       --panel-soft: #19241D;
       --ink: #EDE8DA;
       --ink-soft: #A6A08D;
-      --ink-faint: #6F6A5A;
+      --ink-faint: #9A9583;
       --line: #2C3A31;
+      --field-line: #6B7A70;
       --accent: #E2694C;
       --accent-ink: #1A0C08;
       --gold: #E0B84E;
@@ -73,8 +75,9 @@
     --panel-soft: #19241D;
     --ink: #EDE8DA;
     --ink-soft: #A6A08D;
-    --ink-faint: #6F6A5A;
+    --ink-faint: #9A9583;
     --line: #2C3A31;
+    --field-line: #6B7A70;
     --accent: #E2694C;
     --accent-ink: #1A0C08;
     --gold: #E0B84E;
@@ -96,7 +99,7 @@
     background: var(--bg);
     color: var(--ink);
     font-family: "Libre Franklin", ui-sans-serif, system-ui, sans-serif;
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
@@ -219,14 +222,15 @@
   select {
     font: inherit;
     padding: 11px 12px;
+    min-height: 44px;
     border-radius: 10px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--field-line);
     background: var(--panel-soft);
     color: var(--ink);
     width: 100%;
   }
 
-  input[type="number"], input[type="tel"] { max-width: 110px; }
+  input[type="number"], input[type="tel"] { max-width: 7.5em; }
 
   .name-list {
     display: flex;
@@ -265,7 +269,7 @@
     align-items: flex-start;
     gap: 10px;
     padding: 12px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--field-line);
     border-radius: 10px;
     background: var(--panel-soft);
     cursor: pointer;
@@ -297,6 +301,7 @@
     border: none;
     border-radius: 10px;
     padding: 13px 20px;
+    min-height: 48px;
     font-size: 0.95rem;
     font-weight: 700;
     cursor: pointer;
@@ -308,14 +313,16 @@
   .btn.secondary {
     background: transparent;
     color: var(--ink-soft);
-    border: 1px solid var(--line);
+    border: 1px solid var(--field-line);
     width: auto;
+    min-height: 44px;
     padding: 9px 14px;
-    font-size: 0.82rem;
+    font-size: 0.88rem;
   }
 
   .btn.small {
     width: auto;
+    min-height: 44px;
     padding: 9px 14px;
     font-size: 0.82rem;
   }
@@ -388,6 +395,8 @@
     cursor: pointer;
   }
 
+  .chip-button { min-height: 44px; padding: 6px 14px; font-size: 0.85rem; }
+
   .chip-button:hover { background: rgba(255,255,255,0.2); }
 
   .game-body {
@@ -455,7 +464,7 @@
   .starter-tag {
     display: block;
     margin-top: 3px;
-    font-size: 0.5rem;
+    font-size: 0.62rem;
     font-weight: 800;
     letter-spacing: 0;
     white-space: nowrap;
@@ -485,14 +494,43 @@
     color: var(--gold);
   }
 
+  tr.round-row { cursor: pointer; }
+  tr.round-row:hover td { background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+
+  table.scoreboard td.round-cell { padding: 0; }
+
   .round-edit-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
     background: none;
     border: none;
-    color: var(--ink-faint);
+    color: var(--ink);
     cursor: pointer;
-    font-size: 0.75rem;
+    font: inherit;
+    padding: 0 12px;
+    text-align: left;
+  }
+
+  .round-edit-btn .edit-word {
+    color: var(--felt-text);
+    font-size: 0.88rem;
+    font-weight: 600;
     text-decoration: underline;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
     padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .empty-note {
@@ -531,9 +569,10 @@
   }
 
   .out-pill {
+    min-height: 44px;
     padding: 10px 18px;
     border-radius: 999px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--field-line);
     background: var(--panel-soft);
     color: var(--ink);
     font-size: 1rem;
@@ -610,7 +649,7 @@
   .score-input-row .pname.out-label { color: var(--ink-faint); font-weight: 400; font-style: italic; }
 
   .score-input-row input {
-    max-width: 96px;
+    max-width: 6em;
     text-align: right;
   }
 
@@ -647,9 +686,25 @@
   @media (prefers-color-scheme: dark) { }
 
   .gameover-panel .winner-sub {
-    font-size: 0.88rem;
+    font-size: 0.95rem;
     color: var(--ink-soft);
   }
+
+  .gameover-panel .saved-note {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+
+  .gameover-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 22rem;
+    margin-top: 6px;
+  }
+
+  .gameover-actions .btn.secondary { width: 100%; font-size: 0.95rem; }
 
   .top-actions {
     display: flex;
@@ -673,7 +728,9 @@
     background: var(--panel);
     border-radius: var(--radius);
     padding: 20px;
-    max-width: 340px;
+    max-width: 22rem;
+    max-height: 100%;
+    overflow-y: auto;
     width: 100%;
     box-shadow: var(--shadow);
     display: flex;
@@ -683,11 +740,11 @@
 
   .modal-box p { margin: 0; font-size: 0.92rem; }
 
-  .modal-actions { display: flex; gap: 10px; }
-  .modal-actions .btn { flex: 1; }
+  .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .modal-actions .btn { flex: 1 1 8rem; }
   .modal-actions .btn.danger { background: var(--danger); }
 
-  .modal-box.wide { max-width: 480px; }
+  .modal-box.wide { max-width: 32rem; }
 
   .modal-box h2 {
     margin: 0;
@@ -695,12 +752,21 @@
     font-weight: 800;
   }
 
+  .brand-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 10px;
+    margin-top: 6px;
+  }
+
   .history-link {
     background: none;
     border: none;
-    padding: 0;
+    min-height: 44px;
+    padding: 0 8px;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -711,12 +777,28 @@
 
   .felt-actions {
     display: flex;
-    gap: 8px;
-    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    flex: 0 1 auto;
   }
 
+  .felt-top-row { flex-wrap: wrap; }
+
+  .felt-actions .btn.secondary { font-size: 0.82rem; padding: 9px 10px; min-width: 44px; }
+
+  .names-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .names-label-row .history-link { padding: 0 2px; }
+
   .history-table-wrap {
-    max-height: 50vh;
+    container-type: inline-size;
     overflow: auto;
     border: 1px solid var(--line);
     border-radius: 10px;
@@ -740,6 +822,8 @@
   }
 
   table.history-table thead th {
+    white-space: normal;
+    vertical-align: bottom;
     font-size: 0.66rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -747,6 +831,32 @@
     background: var(--panel-soft);
     position: sticky;
     top: 0;
+  }
+
+  .history-cards { display: none; list-style: none; margin: 0; padding: 0; }
+
+  .history-cards li {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .history-cards li:last-child { border-bottom: none; }
+
+  .history-cards .hc-name { font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
+
+  .history-cards .hc-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* With larger text (or a narrow box) each player gets a card instead of a cramped table. */
+  @container (max-width: 18em) {
+    table.history-table { display: none; }
+    .history-cards { display: block; }
   }
 
   .history-empty {
@@ -972,19 +1082,25 @@
       <div class="brand">
         <div class="display">ROUND</div>
         <div class="tagline">Scorekeeper</div>
-        <button type="button" class="history-link" id="btn-view-history-setup" style="margin-top:10px;">Player History</button>
+        <div class="brand-links">
+          <button type="button" class="history-link" id="btn-view-history-setup">Player History</button>
+          <button type="button" class="history-link" id="btn-how-it-works">How it works</button>
+        </div>
       </div>
 
       <div class="card-panel">
         <div class="field-group">
           <label class="field-label" for="input-player-count">How many players?</label>
-          <input type="tel" inputmode="numeric" pattern="[0-9]*" id="input-player-count" value="4">
+          <input type="tel" inputmode="numeric" pattern="[0-9]*" id="input-player-count" value="4" maxlength="2" autocomplete="off">
           <div class="hint">2 decks for up to 5 players, 3 decks for 6 to 8 players, and 4 decks for 9 to 12 players.</div>
         </div>
 
         <div class="field-group">
-          <label class="field-label">Player names (in seating order, clockwise)</label>
-          <div class="name-list" id="name-list"></div>
+          <div class="names-label-row">
+            <label class="field-label" id="names-label">Player names (in seating order, clockwise)</label>
+            <button type="button" class="history-link" id="btn-clear-names" style="display:none;">Clear names</button>
+          </div>
+          <div class="name-list" id="name-list" role="group" aria-labelledby="names-label"></div>
         </div>
 
         <div class="field-group">
@@ -1018,16 +1134,16 @@
             </label>
           </div>
           <div class="target-input-wrap" id="target-input-wrap" style="display:none;">
-            <input type="tel" inputmode="numeric" pattern="[0-9]*" id="input-target" placeholder="e.g. 400">
+            <input type="tel" inputmode="numeric" pattern="[0-9]*" id="input-target" placeholder="e.g. 400" maxlength="5" autocomplete="off" aria-label="Target score">
             <span class="hint" id="target-hint"></span>
           </div>
           <div class="target-input-wrap" id="rounds-input-wrap" style="display:none;">
-            <input type="tel" inputmode="numeric" pattern="[0-9]*" id="input-rounds" placeholder="e.g. 8">
+            <input type="tel" inputmode="numeric" pattern="[0-9]*" id="input-rounds" placeholder="e.g. 8" maxlength="3" autocomplete="off" aria-label="Number of rounds">
             <span class="hint">How many rounds to play</span>
           </div>
         </div>
 
-        <div class="error-text" id="setup-error"></div>
+        <div class="error-text" id="setup-error" role="alert"></div>
 
         <button class="btn" id="btn-start-game" style="margin-top:6px;">Start Game</button>
       </div>
@@ -1064,7 +1180,7 @@
 </section>
 <section class="guide-section" id="guide-start"><h2 class="display">Step 1: Start a game</h2>
 <p>Everything begins on the home screen. Fill in the form from top to bottom, then tap Start Game.</p>
-<figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-01-setup-top.jpg" alt="The top of the home screen" loading="lazy"><figcaption>The top of the home screen</figcaption></div><ol class="guide-callouts"><li>Player History: opens the win and loss record for everyone who has finished a game (see &quot;Player History&quot; below).</li><li>How many players? Use the minus and plus buttons to choose the number of players. The note under it tells you how many decks to use: 2 decks for up to 5 players, 3 decks for 6 to 8 players, and 4 decks for 9 to 12 players.</li><li>Player names: type one name per seat, in seating order going clockwise around the table. Each name is capitalized for you.</li></ol></figure>
+<figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-01-setup-top.jpg" alt="The top of the home screen" loading="lazy"><figcaption>The top of the home screen</figcaption></div><ol class="guide-callouts"><li>Player History: opens the win and loss record for everyone who has finished a game (see &quot;Player History&quot; below).</li><li>How it works: opens this guide, the same as the How to use this app button at the bottom of the screen.</li><li>How many players? Use the minus and plus buttons to choose the number of players. The note under it tells you how many decks to use: 2 decks for up to 5 players, 3 decks for 6 to 8 players, and 4 decks for 9 to 12 players.</li><li>Player names: type one name per seat, in seating order going clockwise around the table. Each name is capitalized for you.</li></ol></figure>
 <ul class="guide-list"><li>Every player needs a name, and no two names can be the same.</li><li>Spell each person&#x27;s name the same way every game. Player History matches people by name (capital letters don&#x27;t matter).</li></ul>
 <figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-02-setup-bottom.jpg" alt="The bottom of the home screen" loading="lazy"><figcaption>The bottom of the home screen</figcaption></div><ol class="guide-callouts"><li>Who starts the first round? Pick whoever goes first at your table. The rules simply say to select a player, so use whatever method you like. If you haven&#x27;t decided yet, leave it for now. You can change it on the game screen before round 1.</li><li>How does the game end? Choose one of three ways (explained below).</li><li>Start Game: begins the game. If something is missing you&#x27;ll see a red message telling you what to fix.</li><li>How to use this app: opens this guide. Once a game is running, the small ? button at the top of the game screen opens it too.</li></ol></figure>
 <p>The three ways a game can end:</p>
@@ -1080,16 +1196,17 @@
 <figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-05-winner-picked.jpg" alt="Step 1: tap who won the round" loading="lazy"><figcaption>Step 1: tap who won the round</figcaption></div><ol class="guide-callouts"><li>Tap the name of the first player to go out. A check mark appears and the button turns solid red.</li><li>That player&#x27;s row turns gold and shows &quot;won the round, 0 pts&quot;. The round winner always scores 0, so there is nothing to type for them.</li></ol></figure>
 <p>Until you choose a winner, the point boxes in step 2 stay dimmed. If you tap the wrong player, just tap the right one. The selection moves.</p>
 <figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-06-scores-typed.jpg" alt="Step 2: enter everyone else&#x27;s points" loading="lazy"><figcaption>Step 2: enter everyone else&#x27;s points</figcaption></div><ol class="guide-callouts"><li>Tap each player&#x27;s box and type the total points on the cards they have left. A number pad appears. The Next key moves to the following player and Done closes the keyboard.</li><li>Tap Next Round to save the round. The scoreboard updates and the entry panel clears, ready for the next round.</li></ol></figure>
-<ul class="guide-list"><li>Every player other than the winner needs a number. If someone has no points left, enter 0.</li><li>Points must be whole numbers, 0 or higher.</li><li>If a box is empty or isn&#x27;t a valid number you&#x27;ll see a red message, and nothing is saved until it is fixed.</li></ul>
+<ul class="guide-list"><li>Every player other than the winner needs a number. If someone has no points left, enter 0.</li><li>Points must be whole numbers, 0 or higher.</li><li>If a box holds something that isn&#x27;t a whole number you&#x27;ll see a red message, and nothing is saved until it is fixed.</li></ul>
+<p>A box you leave empty counts as 0.</p>
 <div class="guide-tip"><span aria-hidden="true">&#128161;</span><span>The players in the entry panel always stay in seating order, so you can enter scores by going around the table.</span></div>
 </section>
 <section class="guide-section" id="guide-standings"><h2 class="display">Step 4: Read the standings</h2>
 <p>Once a round has been recorded, the scoreboard shows the results.</p>
-<figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-07-after-rounds.jpg" alt="The scoreboard after two rounds" loading="lazy"><figcaption>The scoreboard after two rounds</figcaption></div><ol class="guide-callouts"><li>Columns are sorted by running total, lowest first, so the player in the lead is always the first column. Players who are tied stay in seating order.</li><li>The gold crown marks the leader, and the gold chip at the top names them (&quot;Casey leads&quot;). If two or more players share the lowest total it says &quot;Tied for the lead&quot;.</li><li>&quot;0 (out)&quot; marks the player who won that round. Everyone else&#x27;s points for the round are shown in their column.</li><li>The Total row is each player&#x27;s running total. Remember that lowest is best.</li><li>Tap the small &quot;edit&quot; link next to a round number to correct that round (see the next step).</li><li>The &quot;Casey starts&quot; chip and the red &quot;STARTS&quot; tag over Casey&#x27;s column show who goes first in the next round.</li></ol></figure>
+<figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-07-after-rounds.jpg" alt="The scoreboard after two rounds" loading="lazy"><figcaption>The scoreboard after two rounds</figcaption></div><ol class="guide-callouts"><li>Columns are sorted by running total, lowest first, so the player in the lead is always the first column. Players who are tied stay in seating order.</li><li>The gold crown marks the leader, and the gold chip at the top names them (&quot;Casey leads&quot;). If two or more players share the lowest total it says &quot;Tied for the lead&quot;.</li><li>&quot;0 (won)&quot; marks the player who won that round. Everyone else&#x27;s points for the round are shown in their column.</li><li>The Total row is each player&#x27;s running total. Remember that lowest is best.</li><li>Tap the small &quot;edit&quot; link next to a round number, or tap anywhere in that round&#x27;s row, to correct that round (see the next step).</li><li>The &quot;Casey starts&quot; chip and the red &quot;STARTS&quot; tag over Casey&#x27;s column show who goes first in the next round.</li></ol></figure>
 </section>
 <section class="guide-section" id="guide-fix"><h2 class="display">Step 5: Fix a mistake</h2>
 <p>Typed the wrong number, or picked the wrong winner? You can correct any round at any time.</p>
-<figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-08-edit-round.jpg" alt="Editing a round" loading="lazy"><figcaption>Editing a round</figcaption></div><ol class="guide-callouts"><li>Tap the small &quot;edit&quot; link next to a round number in the scoreboard. The entry panel changes to &quot;Edit Round&quot; for that round.</li><li>That round&#x27;s winner and points are filled in. Tap a different winner or change any number that is wrong.</li><li>Tap Save Round to apply the change, or Cancel to leave the round as it was.</li></ol></figure>
+<figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-08-edit-round.jpg" alt="Editing a round" loading="lazy"><figcaption>Editing a round</figcaption></div><ol class="guide-callouts"><li>Tap the small &quot;edit&quot; link next to a round number in the scoreboard, or tap anywhere in that round&#x27;s row. The entry panel changes to &quot;Edit Round&quot; for that round.</li><li>That round&#x27;s winner and points are filled in. Tap a different winner or change any number that is wrong.</li><li>Tap Save Round to apply the change, or Cancel to leave the round as it was.</li></ol></figure>
 <ul class="guide-list"><li>Totals, the standings and the leader are recalculated immediately.</li><li>You can edit a round even after the game is over. If the correction means the game isn&#x27;t over after all, it reopens so you can keep playing.</li></ul>
 </section>
 <section class="guide-section" id="guide-rotation"><h2 class="display">Who starts each round</h2>
@@ -1100,11 +1217,12 @@
 <section class="guide-section" id="guide-ending"><h2 class="display">Step 6: The last round and the results</h2>
 <p>The app tells you when the round you are about to record will end the game.</p>
 <figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-09-last-round.jpg" alt="The final round" loading="lazy"><figcaption>The final round</figcaption></div><ol class="guide-callouts"><li>The progress chip shows 3 of 4 rounds done, so this is the last one.</li><li>The button now says See Game Results instead of Next Round. In a Predetermined Score game it changes as you type, the moment the scores entered would push someone to the target.</li></ol></figure>
-<figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-10-game-over.jpg" alt="The game is over" loading="lazy"><figcaption>The game is over</figcaption></div><ol class="guide-callouts"><li>The title changes to Game Over. The scoreboard stays on screen so everyone can see the final totals.</li><li>The winner is shown with the lowest total. If two or more players tie for the lowest, all of their names are shown and it says &quot;tie with the lowest score&quot;.</li><li>Tap New Game when you are ready to play again.</li></ol></figure>
+<figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-10-game-over.jpg" alt="The game is over" loading="lazy"><figcaption>The game is over</figcaption></div><ol class="guide-callouts"><li>The title changes to Game Over. The scoreboard stays on screen so everyone can see the final totals.</li><li>The winner is shown with the lowest total. If two or more players tie for the lowest, all of their names are shown and it says &quot;tie with the lowest score&quot;.</li><li>Tap Play Again to keep the same players, or New Game to change them.</li></ol></figure>
+<p>Tap Play Again to start a new game with the same players and rules. A finished game is saved to Player History the moment it ends.</p>
 </section>
 <section class="guide-section" id="guide-newgame"><h2 class="display">Step 7: Start another game</h2>
-<figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-11-new-game.jpg" alt="Starting a new game" loading="lazy"><figcaption>Starting a new game</figcaption></div><ol class="guide-callouts"><li>Tap New Game at the top of the game screen. The app asks you to confirm so you can&#x27;t clear a game by accident.</li><li>Choose New Game to continue, or Cancel to go back.</li></ol></figure>
-<ul class="guide-list"><li>A finished game is added to Player History when you start a new game.</li><li>A game you abandon before it ends is not counted, so unfinished games never affect anyone&#x27;s record.</li></ul>
+<figure class="guide-figure"><div class="guide-shot"><img src="guide/guide-11-new-game.jpg" alt="Starting a new game" loading="lazy"><figcaption>Starting a new game</figcaption></div><ol class="guide-callouts"><li>Tap New Game at the top of the game screen. If the game is not finished, the app asks you to confirm so you can&#x27;t clear it by accident.</li><li>Choose New Game to continue, or Cancel to go back.</li></ol></figure>
+<ul class="guide-list"><li>A finished game is added to Player History.</li><li>A game you abandon before it ends is not counted, so unfinished games never affect anyone&#x27;s record.</li></ul>
 </section>
 <section class="guide-section" id="guide-history"><h2 class="display">Player History</h2>
 <p>The app keeps a record for every player across all of the games you finish. Open it from the Player History link on the home screen, or the History button on the game screen.</p>
@@ -1112,7 +1230,7 @@
 <ul class="guide-list"><li>If players tie for the lowest score, every tied player is credited with a win.</li><li>Players are matched by name, ignoring capital letters, so &quot;sam&quot; and &quot;Sam&quot; are the same person.</li></ul>
 </section>
 <section class="guide-section" id="guide-tips"><h2 class="display">Tips and answers to common questions</h2>
-<ul class="guide-list"><li>Is my game saved? Yes. The current game and Player History save automatically after every change, so you can close the app or lock your device and come back to it.</li><li>Can I change a player&#x27;s name or add a player mid-game? No. Names and the number of players are fixed once a game starts. Start a new game if you need to change them.</li><li>Can I change how the game ends mid-game? No, it is set when the game starts.</li><li>Did I enter a round for the wrong game? Use the edit link to correct it, or tap New Game and start again. An unfinished game doesn&#x27;t affect Player History.</li><li>Are my scores shared with other devices? No. Each device keeps its own games and history.</li></ul>
+<ul class="guide-list"><li>Is my game saved? Yes. The current game and Player History save automatically after every change, so you can close the app or lock your device and come back to it.</li><li>Can I change a player&#x27;s name or add a player mid-game? No. Names and the number of players are fixed once a game starts. Start a new game if you need to change them.</li><li>Can I change how the game ends mid-game? No, it is set when the game starts.</li><li>Did I enter a round for the wrong game? Tap the round&#x27;s edit link (or anywhere in its row) to correct it, or tap New Game and start again. An unfinished game doesn&#x27;t affect Player History.</li><li>Are my scores shared with other devices? No. Each device keeps its own games and history.</li></ul>
 <ul class="guide-list"><li>Add it to your home screen: in Safari tap the Share button, then Add to Home Screen. It opens full screen like an app.</li><li>The web version and the iPhone/iPad app keep separate histories.</li></ul>
 </section>
 <section class="guide-section" id="guide-about"><h2 class="display">About this app</h2>
@@ -1157,7 +1275,7 @@
 </div>
 
 <div class="modal-backdrop" id="confirm-modal">
-  <div class="modal-box">
+  <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-text">
     <p id="confirm-modal-text">Are you sure?</p>
     <div class="modal-actions">
       <button class="btn secondary" id="confirm-modal-cancel">Cancel</button>
@@ -1167,8 +1285,8 @@
 </div>
 
 <div class="modal-backdrop" id="history-modal">
-  <div class="modal-box wide">
-    <h2>Player History</h2>
+  <div class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="history-title">
+    <h2 id="history-title">Player History</h2>
     <div class="history-table-wrap" id="history-table-wrap">
       <table class="history-table">
         <thead>
@@ -1176,8 +1294,9 @@
         </thead>
         <tbody id="history-table-body"></tbody>
       </table>
+      <ul class="history-cards" id="history-cards"></ul>
     </div>
-    <div class="history-empty" id="history-empty" style="display:none;">No completed games yet. Finish a game and start a new one to see stats here.</div>
+    <div class="history-empty" id="history-empty" style="display:none;">No completed games yet. Finish a game to see stats here.</div>
     <div class="modal-actions">
       <button class="btn secondary" id="btn-clear-history">Clear History</button>
       <button class="btn" id="btn-close-history">Close</button>
@@ -1191,6 +1310,14 @@
 
   var STORAGE_KEY = "round-scorekeeper-state-v1";
   var HISTORY_KEY = "round-scorekeeper-history-v1";
+  // History as it was before the current game was counted, so an edit replaces the game's result instead of adding it twice.
+  var BASE_HISTORY_KEY = "round-scorekeeper-history-base-v1";
+  // Set when history is cleared while a finished game is on screen, so that game is not added back.
+  var SKIP_CURRENT_KEY = "round-scorekeeper-history-skip-v1";
+  // Players and rules of the last game started, to fill in the setup screen next time.
+  var LAST_SETUP_KEY = "round-scorekeeper-last-setup-v1";
+  var MAX_SCORE_DIGITS = 4;
+  var MAX_TOTAL = Number.MAX_SAFE_INTEGER;
 
   // One-time move of data saved under the app's previous name, so existing games and history survive.
   (function migrateOldKeys() {
@@ -1234,30 +1361,137 @@
     try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {}
   }
 
-  function commitGameToHistory() {
-    if (!state || !isGameOver()) return;
-    var history = loadHistory();
+  function readJSON(key) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function writeJSON(key, value) {
+    try {
+      if (value === null || value === undefined) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {}
+  }
+
+  function loadBaseHistory() {
+    var parsed = readJSON(BASE_HISTORY_KEY);
+    return (parsed && typeof parsed === "object") ? parsed : null;
+  }
+
+  function skipCurrentGame() {
+    try { return localStorage.getItem(SKIP_CURRENT_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function setSkipCurrentGame(value) {
+    try {
+      if (value) localStorage.setItem(SKIP_CURRENT_KEY, "1");
+      else localStorage.removeItem(SKIP_CURRENT_KEY);
+    } catch (e) {}
+  }
+
+  function loadLastSetup() {
+    var last = readJSON(LAST_SETUP_KEY);
+    if (!last || !Array.isArray(last.players) || last.players.length < 2) return null;
+    return last;
+  }
+
+  // Adds the current (finished) game to a copy of the given history. Ties for the lowest score all count as wins.
+  function withGameRecorded(base) {
+    var history = JSON.parse(JSON.stringify(base || {}));
     var totals = runningTotals();
     var winners = winnerIndices();
     state.players.forEach(function (name, i) {
       var key = name.trim().toLowerCase();
       var entry = history[key] || { displayName: name, played: 0, wins: 0, losses: 0, lastScore: 0 };
       entry.displayName = name;
-      entry.played += 1;
-      if (winners.indexOf(i) !== -1) entry.wins += 1; else entry.losses += 1;
+      entry.played = addCapped(entry.played, 1);
+      if (winners.indexOf(i) !== -1) entry.wins = addCapped(entry.wins, 1);
+      else entry.losses = addCapped(entry.losses, 1);
       entry.lastScore = totals[i];
       history[key] = entry;
     });
-    saveHistory(history);
+    return history;
+  }
+
+  // Counts the current game in Player History the moment it is over, and takes it back if an edit reopens it.
+  function syncHistory() {
+    if (!state || skipCurrentGame()) return;
+    var base = loadBaseHistory();
+    if (isGameOver()) {
+      if (!base) {
+        base = loadHistory();
+        writeJSON(BASE_HISTORY_KEY, base);
+      }
+      saveHistory(withGameRecorded(base));
+    } else if (base) {
+      saveHistory(base);
+      writeJSON(BASE_HISTORY_KEY, null);
+    }
+  }
+
+  // Starts a game: forgets the previous game's history snapshot and remembers this setup for next time.
+  function startGame(newState) {
+    writeJSON(BASE_HISTORY_KEY, null);
+    setSkipCurrentGame(false);
+    state = newState;
+    writeJSON(LAST_SETUP_KEY, {
+      players: state.players.slice(),
+      endMode: state.endMode,
+      targetScore: state.targetScore,
+      totalRounds: state.totalRounds,
+      starterIndex: state.starterIndex
+    });
+    editingRoundIndex = null;
+    save();
+    showScreen("game");
+    renderGame();
+    window.scrollTo(0, 0);
+  }
+
+  // Leaves the current game. A finished game is already in Player History; an abandoned one never is.
+  function closeGame() {
+    syncHistory();
+    writeJSON(BASE_HISTORY_KEY, null);
+    setSkipCurrentGame(false);
+    state = null;
+    editingRoundIndex = null;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    fillSetupFromLastGame();
+    showScreen("setup");
+    window.scrollTo(0, 0);
+  }
+
+  // Same players and rules; the starter moves on to the next seat.
+  function playAgain() {
+    if (!state) return;
+    var n = state.players.length;
+    startGame({
+      players: state.players.slice(),
+      endMode: state.endMode,
+      targetScore: state.targetScore,
+      totalRounds: state.totalRounds,
+      starterIndex: ((state.starterIndex || 0) + 1) % Math.max(n, 1),
+      rounds: []
+    });
   }
 
   // ---------- derived state ----------
+
+  // Adds without ever passing the largest safe whole number, so totals cannot overflow.
+  function addCapped(a, b) {
+    var sum = (Number(a) || 0) + (Number(b) || 0);
+    return sum > MAX_TOTAL ? MAX_TOTAL : sum;
+  }
 
   function runningTotals(rounds) {
     rounds = rounds || state.rounds;
     var totals = state.players.map(function () { return 0; });
     rounds.forEach(function (r) {
-      r.scores.forEach(function (s, i) { totals[i] += s; });
+      r.scores.forEach(function (s, i) {
+        if (i < totals.length) totals[i] = addCapped(totals[i], Math.max(0, Number(s) || 0));
+      });
     });
     return totals;
   }
@@ -1308,6 +1542,7 @@
   var roundsInputWrap = document.getElementById("rounds-input-wrap");
   var roundsInput = document.getElementById("input-rounds");
   var setupError = document.getElementById("setup-error");
+  var clearNamesBtn = document.getElementById("btn-clear-names");
 
   function renderNameInputs() {
     var n = clamp(parseInt(playerCountInput.value, 10) || 0, 2, 12);
@@ -1324,7 +1559,13 @@
       input.placeholder = "Player " + (i + 1) + " name";
       input.value = existing[i] || "";
       input.maxLength = 24;
-      input.addEventListener("input", renderStarterOptions);
+      input.autocomplete = "off";
+      input.setAttribute("autocapitalize", "words");
+      input.setAttribute("aria-label", "Player " + (i + 1) + " name");
+      input.addEventListener("input", function () {
+        setupError.textContent = "";
+        renderStarterOptions();
+      });
       row.appendChild(seat);
       row.appendChild(input);
       nameListEl.appendChild(row);
@@ -1332,6 +1573,61 @@
     renderStarterOptions();
     updateTargetHint();
   }
+
+  function updateClearNamesButton() {
+    var any = Array.prototype.some.call(nameListEl.querySelectorAll("input"), function (i) { return i.value.trim() !== ""; });
+    clearNamesBtn.style.display = any ? "" : "none";
+  }
+
+  clearNamesBtn.addEventListener("click", function () {
+    Array.prototype.forEach.call(nameListEl.querySelectorAll("input"), function (i) { i.value = ""; });
+    renderStarterOptions();
+    starterSelect.value = "0";
+    setupError.textContent = "";
+    var first = nameListEl.querySelector("input");
+    if (first) first.focus();
+  });
+
+  function setEndMode(mode) {
+    var radio = document.querySelector('input[name="end-mode"][value="' + mode + '"]');
+    if (!radio) return;
+    radio.checked = true;
+    applyEndMode();
+  }
+
+  // Fills the setup screen with the last game's players and rules, so a second game needs no retyping.
+  // The next seat starts this time.
+  function fillSetupFromLastGame() {
+    var last = loadLastSetup();
+    if (!last) return;
+    var n = clamp(last.players.length, 2, 12);
+    playerCountInput.value = String(n);
+    nameListEl.innerHTML = "";
+    renderNameInputs();
+    Array.prototype.forEach.call(nameListEl.querySelectorAll("input"), function (input, i) {
+      input.value = last.players[i] || "";
+    });
+    renderStarterOptions();
+    starterSelect.value = String((Math.min(Math.max(parseInt(last.starterIndex, 10) || 0, 0), n - 1) + 1) % n);
+    setEndMode(last.endMode === "target" || last.endMode === "rounds" ? last.endMode : "once");
+    targetInput.value = last.targetScore ? String(last.targetScore) : "";
+    roundsInput.value = last.totalRounds ? String(last.totalRounds) : "";
+    updateTargetHint();
+    setupError.textContent = "";
+  }
+
+  // Keeps a number box to digits only, up to a set length.
+  function digitsOnly(input, maxLength) {
+    input.addEventListener("input", function () {
+      var cleaned = input.value.replace(/[^0-9]/g, "").slice(0, maxLength);
+      if (cleaned !== input.value) input.value = cleaned;
+    });
+  }
+  digitsOnly(playerCountInput, 2);
+  digitsOnly(targetInput, 5);
+  digitsOnly(roundsInput, 3);
+  targetInput.addEventListener("input", function () { setupError.textContent = ""; });
+  roundsInput.addEventListener("input", function () { setupError.textContent = ""; });
 
   function currentSetupNames() {
     return Array.prototype.slice.call(nameListEl.querySelectorAll("input")).map(function (i) {
@@ -1350,6 +1646,7 @@
       starterSelect.appendChild(opt);
     });
     if (prevValue && parseInt(prevValue, 10) < names.length) starterSelect.value = prevValue;
+    updateClearNamesButton();
   }
 
   function updateTargetHint() {
@@ -1363,15 +1660,19 @@
 
   playerCountInput.addEventListener("input", renderNameInputs);
 
-  document.getElementById("end-mode-choice").addEventListener("change", function () {
+  function applyEndMode() {
     var mode = document.querySelector('input[name="end-mode"]:checked').value;
     targetInputWrap.style.display = mode === "target" ? "flex" : "none";
     roundsInputWrap.style.display = mode === "rounds" ? "flex" : "none";
     document.querySelectorAll(".radio-option").forEach(function (el) {
       el.classList.toggle("checked", el.getAttribute("data-mode") === mode);
     });
+  }
+  document.getElementById("end-mode-choice").addEventListener("change", function () {
+    setupError.textContent = "";
+    applyEndMode();
   });
-  document.querySelector('.radio-option[data-mode="once"]').classList.add("checked");
+  applyEndMode();
 
   document.getElementById("btn-start-game").addEventListener("click", function () {
     var names = currentSetupNames();
@@ -1405,18 +1706,14 @@
       }
     }
 
-    state = {
+    startGame({
       players: names,
       endMode: mode,
       targetScore: target,
       totalRounds: totalRounds,
       starterIndex: parseInt(starterSelect.value, 10) || 0,
       rounds: []
-    };
-    editingRoundIndex = null;
-    save();
-    showScreen("game");
-    renderGame();
+    });
   });
 
   // ---------- screen switching ----------
@@ -1455,6 +1752,8 @@
     });
   });
   // GUIDE-JS:END
+  // "How it works" beside Player History opens the same guide.
+  document.getElementById("btn-how-it-works").addEventListener("click", function () { openGuide("setup"); });
 
   // ---------- game screen rendering ----------
 
@@ -1482,7 +1781,8 @@
     modeChip.textContent = state.endMode === "once"
       ? ("Once Around · " + state.rounds.length + " / " + state.players.length + " rounds")
       : state.endMode === "rounds"
-      ? ("Round " + state.rounds.length + " / " + state.totalRounds)
+      // The round being played now, to match the "Round N" title above.
+      ? ("Round " + Math.min(state.rounds.length + 1, Math.max(state.totalRounds, 1)) + " / " + state.totalRounds)
       : ("Target " + state.targetScore + " pts");
     feltMetaEl.appendChild(modeChip);
 
@@ -1492,9 +1792,14 @@
       starterChip.className = "chip chip-button";
       starterChip.title = "Tap to change who starts";
       starterChip.textContent = "↻ " + state.players[currentStarterIndex()] + " starts";
+      starterChip.setAttribute("aria-label", state.players[currentStarterIndex()] + " starts. Tap to change who starts.");
       starterChip.addEventListener("click", function () {
         state.starterIndex = (state.starterIndex + 1) % state.players.length;
+        var last = loadLastSetup();
+        if (last) { last.starterIndex = state.starterIndex; writeJSON(LAST_SETUP_KEY, last); }
         renderGame();
+        var again = feltMetaEl.querySelector(".chip-button");
+        if (again) again.focus();
       });
       feltMetaEl.appendChild(starterChip);
     } else if (!gameOver) {
@@ -1508,8 +1813,8 @@
       var leaderChip = document.createElement("span");
       leaderChip.className = "chip leader";
       var label = leaders.length === 1
-        ? (state.players[leaders[0]] + " leads")
-        : "Tied for the lead";
+        ? (state.players[leaders[0]] + (gameOver ? " wins" : " leads"))
+        : (gameOver ? "Tied for the win" : "Tied for the lead");
       leaderChip.innerHTML = '<span class="crown">&#9819;</span> ' + escapeHtml(label);
       feltMetaEl.appendChild(leaderChip);
     }
@@ -1519,7 +1824,7 @@
     scoreboardHead.innerHTML = "<th>Round</th>" + displayOrder.map(function (i) {
       var isLead = leaders.indexOf(i) !== -1 && state.rounds.length > 0;
       var isStarter = i === starterIdx;
-      return '<th class="player-col' + (isLead ? " is-leader" : "") + (isStarter ? " is-starter" : "") + '">' +
+      return '<th scope="col" class="player-col' + (isLead ? " is-leader" : "") + (isStarter ? " is-starter" : "") + '">' +
         escapeHtml(state.players[i]) + (isLead ? " &#9819;" : "") +
         (isStarter ? '<span class="starter-tag">&#9654; STARTS</span>' : "") + '</th>';
     }).join("");
@@ -1532,14 +1837,20 @@
       scoreboardEmpty.style.display = "none";
       state.rounds.forEach(function (r, ri) {
         var tr = document.createElement("tr");
-        var cells = '<td>' +
-          '<div class="player-name-cell">' + (ri + 1) +
-          ' <button class="round-edit-btn" data-round="' + ri + '">edit</button></div></td>';
+        tr.className = "round-row";
+        tr.setAttribute("data-round", ri);
+        // The whole row is the edit target; the button in the first cell is what keyboards and screen readers use.
+        var cells = '<td class="round-cell">' +
+          '<button type="button" class="round-edit-btn" data-round="' + ri + '" aria-label="Edit round ' + (ri + 1) + '">' +
+          '<span class="num">' + (ri + 1) + '</span><span class="edit-word">edit</span></button></td>';
         displayOrder.forEach(function (pi) {
+          var name = escapeHtml(state.players[pi]);
           if (pi === r.wentOutIndex) {
-            cells += '<td class="out-cell num">0 (out)</td>';
+            cells += '<td class="out-cell num"><span aria-hidden="true">0 (won)</span>' +
+              '<span class="sr-only">Round ' + (ri + 1) + ', ' + name + ', won the round, 0 points</span></td>';
           } else {
-            cells += '<td class="num">' + r.scores[pi] + '</td>';
+            cells += '<td class="num"><span aria-hidden="true">' + r.scores[pi] + '</span>' +
+              '<span class="sr-only">Round ' + (ri + 1) + ', ' + name + ', ' + r.scores[pi] + ' points</span></td>';
           }
         });
         tr.innerHTML = cells;
@@ -1554,16 +1865,19 @@
     var totalCells = "<td>Total</td>";
     displayOrder.forEach(function (i) {
       var isLead = leaders.indexOf(i) !== -1 && state.rounds.length > 0;
-      totalCells += '<td class="num' + (isLead ? " leader-total" : "") + '">' + totals[i] + '</td>';
+      totalCells += '<td class="num' + (isLead ? " leader-total" : "") + '"><span aria-hidden="true">' + totals[i] + '</span>' +
+        '<span class="sr-only">' + escapeHtml(state.players[i]) + ', total ' + totals[i] + ' points</span></td>';
     });
     totalTr.innerHTML = totalCells;
     scoreboardFoot.appendChild(totalTr);
 
-    Array.prototype.forEach.call(scoreboardBody.querySelectorAll(".round-edit-btn"), function (btn) {
-      btn.addEventListener("click", function () {
-        editingRoundIndex = parseInt(btn.getAttribute("data-round"), 10);
+    Array.prototype.forEach.call(scoreboardBody.querySelectorAll("tr.round-row"), function (row) {
+      row.addEventListener("click", function () {
+        editingRoundIndex = parseInt(row.getAttribute("data-round"), 10);
         renderEntryPanel();
-        entrySlot.scrollIntoView({ behavior: "smooth", block: "start" });
+        entrySlot.scrollIntoView({ behavior: smoothScroll(), block: "start" });
+        var firstField = entrySlot.querySelector(".out-pill.selected") || entrySlot.querySelector(".out-pill");
+        if (firstField) firstField.focus({ preventScroll: true });
       });
     });
 
@@ -1584,11 +1898,18 @@
         ? state.players[winners[0]]
         : winners.map(function (i) { return state.players[i]; }).join(" & ");
       panel.innerHTML =
-        '<div class="trophy">&#127942;</div>' +
+        '<div class="trophy" aria-hidden="true">&#127942;</div>' +
         '<div class="winner-name">' + escapeHtml(winnerText) + '</div>' +
         '<div class="winner-sub">' + (winners.length === 1 ? "wins" : "tie") + ' with the lowest score' +
-        (winners.length === 1 ? (" — " + totals[winners[0]] + " points") : "") + '</div>';
+        (winners.length === 1 ? (" — " + totals[winners[0]] + " points") : "") + '</div>' +
+        (skipCurrentGame() ? "" : '<div class="saved-note">Saved to Player History.</div>') +
+        '<div class="gameover-actions">' +
+        '<button type="button" class="btn" id="btn-play-again">Play Again (Same Players)</button>' +
+        '<button type="button" class="btn secondary" id="btn-gameover-new">New Game</button>' +
+        '</div>';
       entrySlot.appendChild(panel);
+      panel.querySelector("#btn-play-again").addEventListener("click", playAgain);
+      panel.querySelector("#btn-gameover-new").addEventListener("click", closeGame);
       return;
     }
 
@@ -1649,6 +1970,7 @@
 
     var errorEl = document.createElement("div");
     errorEl.className = "error-text";
+    errorEl.setAttribute("role", "alert");
 
     var submitBtn = null;
 
@@ -1707,11 +2029,20 @@
         } else {
           var val = existing ? existing.scores[i] : "";
           row.innerHTML = '<span class="pname">' + escapeHtml(name) + '</span>' +
-            '<input type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="off" ' +
+            '<input type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="' + MAX_SCORE_DIGITS + '" ' +
+            'aria-label="Points for ' + escapeHtml(name) + '" ' +
             'name="score-r' + roundIndex + '-p' + i + '" class="score-field" data-idx="' + i + '" value="' + (val === undefined ? "" : val) + '" placeholder="0"' +
             (locked ? " disabled" : "") + '>';
-          row.querySelector("input").addEventListener("input", updateSubmitLabel);
-          selectOnFocus(row.querySelector("input"));
+          var field = row.querySelector("input");
+          field.addEventListener("input", function () {
+            // Digits only, up to four, so a score is always a whole number of 0 or more.
+            var cleaned = field.value.replace(/[^0-9]/g, "").slice(0, MAX_SCORE_DIGITS);
+            if (cleaned !== field.value) field.value = cleaned;
+            field.removeAttribute("aria-invalid");
+            errorEl.textContent = "";
+            updateSubmitLabel();
+          });
+          selectOnFocus(field);
         }
         scoreInputsWrap.appendChild(row);
       });
@@ -1733,15 +2064,21 @@
       }
       var scores = state.players.map(function () { return 0; });
       var fields = scoreInputsWrap.querySelectorAll(".score-field");
-      var ok = true;
+      var bad = null;
       Array.prototype.forEach.call(fields, function (f) {
+        if (bad) return;
         var idx = parseInt(f.getAttribute("data-idx"), 10);
-        var v = f.value.trim() === "" ? NaN : parseInt(f.value, 10);
-        if (isNaN(v) || v < 0) { ok = false; return; }
-        scores[idx] = v;
+        var text = f.value.trim();
+        // An empty box counts as 0.
+        if (text === "") { scores[idx] = 0; return; }
+        if (!/^[0-9]{1,4}$/.test(text)) { bad = f; return; }
+        scores[idx] = parseInt(text, 10);
       });
-      if (!ok) {
-        errorEl.textContent = "Enter a valid non-negative point total for every remaining player.";
+      if (bad) {
+        var badIdx = parseInt(bad.getAttribute("data-idx"), 10);
+        errorEl.textContent = "Points for " + state.players[badIdx] + " must be a whole number, 0 or more.";
+        bad.setAttribute("aria-invalid", "true");
+        bad.focus();
         return;
       }
       var roundData = { wentOutIndex: selectedOut, scores: scores };
@@ -1751,7 +2088,10 @@
         state.rounds.push(roundData);
       }
       editingRoundIndex = null;
+      syncHistory();
       renderGame();
+      // Bring the updated scoreboard back into view.
+      window.scrollTo({ top: 0, behavior: smoothScroll() });
     });
 
     actions.appendChild(submitBtn);
@@ -1787,6 +2127,10 @@
     entrySlot.appendChild(wrap);
   }
 
+  function smoothScroll() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  }
+
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -1801,13 +2145,19 @@
   var confirmModalCancel = document.getElementById("confirm-modal-cancel");
 
   function askConfirm(text, onConfirm) {
+    var returnFocus = document.activeElement;
     confirmModalText.textContent = text;
     confirmModal.classList.add("active");
+    confirmModalCancel.focus();
     function cleanup() {
       confirmModal.classList.remove("active");
       confirmModalOk.removeEventListener("click", okHandler);
       confirmModalCancel.removeEventListener("click", cancelHandler);
+      document.removeEventListener("keydown", keyHandler);
+      if (returnFocus && document.body.contains(returnFocus) && returnFocus.offsetParent !== null) returnFocus.focus();
     }
+    function keyHandler(event) { if (event.key === "Escape") cancelHandler(); }
+    document.addEventListener("keydown", keyHandler);
     function okHandler() { cleanup(); onConfirm(); }
     function cancelHandler() { cleanup(); }
     confirmModalOk.addEventListener("click", okHandler);
@@ -1815,13 +2165,9 @@
   }
 
   document.getElementById("btn-new-game").addEventListener("click", function () {
-    askConfirm("Start a new game? This will clear the current scoreboard.", function () {
-      commitGameToHistory();
-      state = null;
-      editingRoundIndex = null;
-      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-      showScreen("setup");
-    });
+    // A finished game is already saved to Player History, so there is nothing to warn about.
+    if (state && isGameOver()) { closeGame(); return; }
+    askConfirm("Start a new game? This will clear the current scoreboard.", closeGame);
   });
 
   // ---------- player history ----------
@@ -1830,6 +2176,9 @@
   var historyTableWrap = document.getElementById("history-table-wrap");
   var historyTableBody = document.getElementById("history-table-body");
   var historyEmpty = document.getElementById("history-empty");
+  var historyCards = document.getElementById("history-cards");
+  var clearHistoryBtn = document.getElementById("btn-clear-history");
+  var historyReturnFocus = null;
 
   function renderHistoryModal() {
     var history = loadHistory();
@@ -1840,26 +2189,47 @@
       historyTableWrap.style.display = "none";
       historyEmpty.style.display = "block";
       historyTableBody.innerHTML = "";
+      historyCards.innerHTML = "";
+      clearHistoryBtn.disabled = true;
       return;
     }
     historyTableWrap.style.display = "block";
     historyEmpty.style.display = "none";
+    clearHistoryBtn.disabled = false;
     historyTableBody.innerHTML = keys.map(function (k) {
       var e = history[k];
-      return "<tr><td>" + escapeHtml(e.displayName) + '</td><td class="num">' + e.played +
+      return '<tr><th scope="row" style="font-weight:600;font-size:0.85rem;">' + escapeHtml(e.displayName) + '</th><td class="num">' + e.played +
         '</td><td class="num">' + e.wins + '</td><td class="num">' + e.losses +
         '</td><td class="num">' + e.lastScore + "</td></tr>";
+    }).join("");
+    // The same figures as one card per player, shown instead of the table when text is large.
+    historyCards.innerHTML = keys.map(function (k) {
+      var e = history[k];
+      var name = escapeHtml(e.displayName);
+      return '<li aria-label="' + name + ': played ' + e.played + ', won ' + e.wins + ', lost ' + e.losses + ', last score ' + e.lastScore + '">' +
+        '<div class="hc-name">' + name + '</div><div class="hc-stats">' +
+        '<span>Played ' + e.played + '</span><span>Won ' + e.wins + '</span>' +
+        '<span>Lost ' + e.losses + '</span><span>Last score ' + e.lastScore + '</span></div></li>';
     }).join("");
   }
 
   function openHistoryModal() {
+    historyReturnFocus = document.activeElement;
     renderHistoryModal();
     historyModal.classList.add("active");
+    document.getElementById("btn-close-history").focus();
   }
 
   function closeHistoryModal() {
     historyModal.classList.remove("active");
+    if (historyReturnFocus && historyReturnFocus.offsetParent !== null) historyReturnFocus.focus();
   }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && historyModal.classList.contains("active") && !confirmModal.classList.contains("active")) {
+      closeHistoryModal();
+    }
+  });
 
   document.getElementById("btn-view-history-setup").addEventListener("click", openHistoryModal);
   document.getElementById("btn-view-history-game").addEventListener("click", openHistoryModal);
@@ -1867,17 +2237,24 @@
   document.getElementById("btn-clear-history").addEventListener("click", function () {
     askConfirm("Clear all player history? This cannot be undone.", function () {
       try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+      writeJSON(BASE_HISTORY_KEY, null);
+      // A finished game on screen is already counted; don't add it back after clearing.
+      if (state && isGameOver()) setSkipCurrentGame(true);
       renderHistoryModal();
+      if (state) renderEntryPanel();
     });
   });
 
   // ---------- init ----------
 
   renderNameInputs();
+  fillSetupFromLastGame();
 
   var loaded = load();
   if (loaded) {
     state = loaded;
+    // Counts a finished game that was saved before history was kept the moment a game ends.
+    syncHistory();
     showScreen("game");
     renderGame();
   }
