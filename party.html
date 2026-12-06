@@ -44,7 +44,7 @@
   @keyframes soundNudge { 50% { opacity: 0.55; } }
   @media (max-aspect-ratio: 3/2) { .brand .small { display: none; } }
   #clock { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
-  .code-pill { border: 1px solid var(--line); border-radius: 999px; padding: 0.6vmin 1.6vmin; font-size: 2vmin; letter-spacing: 0.12em; font-weight: 700; color: var(--soft); }
+  .code-pill { font-family: inherit; background: none; cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 0.6vmin 1.6vmin; font-size: 2vmin; letter-spacing: 0.12em; font-weight: 700; color: var(--soft); }
 
   #grid { flex: 1; min-height: 0; display: grid; gap: 1.6vmin; }
   .card { background: var(--card); border: 0.35vmin solid var(--line); border-radius: 2vmin; padding: 1.8vmin 2.2vmin; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; transition: border-color .4s, background .4s; }
@@ -88,6 +88,14 @@
   .setup h1 { font-size: 40px; }
   .setup input { font: inherit; font-size: 28px; text-align: center; text-transform: uppercase; letter-spacing: 0.12em; padding: 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--card-deep); color: var(--text); width: 100%; }
   .setup button { font: inherit; font-weight: 800; font-size: 22px; padding: 14px; border: 0; border-radius: 12px; background: var(--gold); color: #2B2008; cursor: pointer; }
+  #code-dialog { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(2, 10, 8, 0.85); }
+  #code-dialog[hidden] { display: none; }
+  #code-dialog .setup { background: var(--card); border: 1px solid var(--line); border-radius: 16px; width: min(520px, 90vw); margin: 0; padding: 28px; }
+  .setup button.danger { background: #B8442F; color: #FFF6EE; }
+  .setup button:disabled { opacity: 0.6; cursor: default; }
+  .setup .bad { color: var(--accent); font-weight: 700; }
+  .setup .bad[hidden] { display: none; }
+  .setup button.secondary { background: none; color: var(--soft); border: 1px solid var(--line); }
   .setup p { color: var(--soft); line-height: 1.4; }
 
   #status { font-size: 2vmin; color: var(--soft); display: flex; align-items: center; gap: 0.8vmin; white-space: nowrap; }
@@ -149,7 +157,7 @@
 <div id="app">
   <div class="top">
     <div class="brand"><span class="big display">Party Scoreboard</span><span class="small">Round Scorekeeper</span></div>
-    <div class="top-right"><span id="countdown"></span><span id="status"><i></i><span id="status-text">Connecting…</span></span><span class="code-pill" id="code-pill"></span><button type="button" id="sound" hidden></button><button type="button" id="vol" hidden></button><span id="clock"></span></div>
+    <div class="top-right"><span id="countdown"></span><span id="status"><i></i><span id="status-text">Connecting…</span></span><button type="button" id="sound" hidden></button><button type="button" id="vol" hidden></button><button type="button" class="code-pill" id="code-pill" title="Change party code"></button><span id="clock"></span></div>
   </div>
   <div id="stage">
     <div id="grid"></div>
@@ -157,6 +165,7 @@
   </div>
 </div>
 <div id="takeover" hidden></div>
+<div id="code-dialog" hidden></div>
 
 <script>
 (function () {
@@ -191,6 +200,7 @@
       poll();
       setInterval(poll, POLL_MS);
       keepAwake();
+      codePill.addEventListener("click", openCodeDialog);
     } else {
       showSetup();
     }
@@ -218,6 +228,69 @@
       location.search = "?code=" + encodeURIComponent(c);
     });
     gridEl.appendChild(box);
+  }
+
+  // The code badge in the header opens this: switch parties, leave this one, or end it and clear the scores.
+  function openCodeDialog() {
+    var d = document.getElementById("code-dialog");
+    d.hidden = false;
+    function close() { d.hidden = true; d.innerHTML = ""; document.removeEventListener("keydown", onKey); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    d.onclick = function (e) { if (e.target === d) close(); };
+
+    function main() {
+      d.innerHTML = '<form class="setup"><h1 class="display">Party ' + escapeHtml(code) + '</h1>' +
+        '<p>Enter a different code to switch to another party.</p>' +
+        '<input id="code-change" autocomplete="off" autocapitalize="characters" maxlength="20" aria-label="New party code" placeholder="' + escapeHtml(code) + '">' +
+        '<button type="submit">Show this party</button>' +
+        '<button type="button" class="secondary" id="code-cancel">Back to the scoreboard</button>' +
+        '<button type="button" class="secondary" id="code-leave">Leave this party</button>' +
+        '<button type="button" class="danger" id="code-end">End party and clear scores</button></form>';
+      document.getElementById("code-cancel").onclick = close;
+      document.getElementById("code-leave").onclick = function () {
+        store("");
+        location.href = location.pathname; // back to the party code screen
+      };
+      document.getElementById("code-end").onclick = confirmEnd;
+      d.querySelector("form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var c = clean(document.getElementById("code-change").value);
+        if (c.length < 3) return;
+        if (c === code) { close(); return; }
+        location.search = "?code=" + encodeURIComponent(c);
+      });
+      document.getElementById("code-change").focus();
+    }
+
+    function confirmEnd() {
+      var n = lastTables.length;
+      d.innerHTML = '<form class="setup"><h1 class="display">End party ' + escapeHtml(code) + '?</h1>' +
+        '<p>' + (n ? "This deletes " + n + (n === 1 ? " table" : " tables") + " and all of their scores from the server. It can't be undone." : "Nothing is on the scoreboard right now.") +
+        ' A phone that is still on Party TV will add its table back at its next round, so tap Turn off on each phone too.</p>' +
+        '<p id="end-error" class="bad" hidden></p>' +
+        '<button type="submit" class="danger">Yes, end the party</button>' +
+        '<button type="button" class="secondary" id="end-no">No, keep it</button></form>';
+      document.getElementById("end-no").onclick = main;
+      d.querySelector("form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var btn = d.querySelector("button[type=submit]");
+        btn.disabled = true;
+        btn.textContent = "Clearing…";
+        fetch(PARTY_API + "/api/party/" + encodeURIComponent(code), { method: "DELETE" })
+          .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+          .then(function () { close(); poll(); })
+          .catch(function () {
+            var err = document.getElementById("end-error");
+            err.textContent = "Couldn't reach the server. Try again.";
+            err.hidden = false;
+            btn.disabled = false;
+            btn.textContent = "Yes, end the party";
+          });
+      });
+    }
+
+    main();
   }
 
   // ---------- fetching ----------
