@@ -126,6 +126,9 @@
   .drop-label { margin-bottom: 3vmin; }
   .drop-sub { margin-top: 2vmin; }
   .drop-num { font-size: 52vmin; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
+  .drop-num { display: grid; justify-items: center; }
+  .drop-num > * { grid-area: 1 / 1; }
+  .drop-num .ghost { visibility: hidden; } /* holds the width of two digits so the layout never shifts */
   .drop-num.pulse { animation: dropPulse 0.5s ease-out; }
   .drop-num.last10 { color: #FFFFFF; text-shadow: 0 0 5vmin var(--gold), 0 0 12vmin rgba(224, 184, 78, 0.6); }
   @keyframes dropPulse { from { transform: scale(1.14); } to { transform: scale(1); } }
@@ -699,7 +702,7 @@
     overlay.className = "drop-mode";
     overlay.hidden = false;
     overlay.innerHTML = '<div class="drop-pole">' + poleHtml() + '<div class="drop-base display">' + yearLabel() + '</div></div>' +
-      '<div class="drop-text"><div class="drop-label">Midnight in</div><div class="drop-num display" id="drop-num"></div><div class="drop-sub">seconds</div></div>';
+      '<div class="drop-text"><div class="drop-label">Midnight in</div><div class="drop-num display" id="drop-num"><span class="ghost">88</span><span id="drop-digits"></span></div><div class="drop-sub">seconds</div></div>';
     dropFrame();
   }
 
@@ -711,7 +714,7 @@
     var numEl = document.getElementById("drop-num");
     if (numEl && numEl.getAttribute("data-n") !== String(n)) {
       numEl.setAttribute("data-n", String(n));
-      numEl.textContent = n;
+      document.getElementById("drop-digits").textContent = n;
       numEl.classList.toggle("last10", n <= 10);
       numEl.classList.remove("pulse");
       void numEl.offsetWidth; // lets the pulse start again
