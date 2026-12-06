@@ -90,6 +90,50 @@
   #status.bad i { background: var(--accent); }
   #status.bad { color: var(--accent); }
 
+  #stage { flex: 1; min-height: 0; display: flex; gap: 1.6vmin; }
+  #stage #grid { flex: 1; min-width: 0; }
+
+  .nye { width: max(21vmin, 150px); flex: none; display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 0;
+    background: linear-gradient(180deg, #0A2038 0%, #0F3324 100%); border: 0.35vmin solid #2E5A7A; border-radius: 2vmin; padding: 1.8vmin 1.2vmin; }
+  .nye[hidden], #takeover[hidden] { display: none; }
+  .nye-year { font-size: 6vmin; line-height: 1; color: var(--gold); flex: none; }
+  .nye .pole-wrap { flex: 1; min-height: 0; width: 100%; position: relative; margin: 1.2vmin 0; }
+  .nye-time { font-family: "Anton", Impact, sans-serif; font-size: 5vmin; line-height: 1; font-variant-numeric: tabular-nums; flex: none; }
+  .nye-sub { font-size: 1.9vmin; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); font-weight: 700; margin-top: 0.6vmin; flex: none; }
+
+  .pole { position: absolute; inset: 0; }
+  .pole-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 0.6vmin; margin-left: -0.3vmin; background: linear-gradient(#6F8CA3, #2C4456); border-radius: 1vmin; }
+  .ball { position: absolute; left: 50%; top: 0; width: 70%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, 0); transition: top 1s linear, transform 1s linear;
+    background: radial-gradient(circle at 35% 30%, #FFFFFF 0 6%, #D9EEFF 7%, #7FB2FF 42%, #2B4F86 100%);
+    box-shadow: 0 0 3vmin rgba(160, 205, 255, 0.65), inset -0.8vmin -0.8vmin 1.6vmin rgba(10, 30, 70, 0.5); }
+  .ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0.5;
+    background: repeating-conic-gradient(rgba(255, 255, 255, 0.35) 0 7deg, rgba(255, 255, 255, 0) 7deg 22deg); -webkit-mask: radial-gradient(circle, transparent 28%, #000 30%); mask: radial-gradient(circle, transparent 28%, #000 30%); }
+
+  #takeover { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; gap: 7vmin; overflow: hidden;
+    background: radial-gradient(circle at 50% 38%, #123A5C 0%, #07162A 55%, #030A12 100%); }
+  .drop-pole { height: 88vh; width: 28vmin; display: flex; flex-direction: column; align-items: center; }
+  .drop-pole .pole { position: relative; flex: 1; width: 100%; inset: auto; }
+  .drop-pole .ball { width: 22vmin; transition: none; box-shadow: 0 0 6vmin rgba(160, 205, 255, 0.8), inset -1.4vmin -1.4vmin 3vmin rgba(10, 30, 70, 0.5); }
+  .drop-pole .pole-line { width: 1vmin; margin-left: -0.5vmin; }
+  .drop-base { flex: none; font-size: 8vmin; line-height: 1; color: var(--gold); margin-top: 1.4vmin; }
+  .drop-text { text-align: center; }
+  .drop-label, .drop-sub { font-size: 5vmin; letter-spacing: 0.3em; text-transform: uppercase; color: var(--soft); font-weight: 700; }
+  .drop-label { margin-bottom: 3vmin; }
+  .drop-sub { margin-top: 2vmin; }
+  .drop-num { font-size: 52vmin; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
+  .drop-num.pulse { animation: dropPulse 0.5s ease-out; }
+  .drop-num.last10 { color: #FFFFFF; text-shadow: 0 0 5vmin var(--gold), 0 0 12vmin rgba(224, 184, 78, 0.6); }
+  @keyframes dropPulse { from { transform: scale(1.14); } to { transform: scale(1); } }
+
+  #takeover.celebrate-mode { flex-direction: column; gap: 2vmin; background: radial-gradient(circle at 50% 40%, #1D4A3A 0%, #07201A 55%, #030F0B 100%); cursor: pointer; }
+  #confetti { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .celebrate-text { position: relative; text-align: center; animation: celebrateIn 1s ease-out; }
+  .celebrate-top { font-size: 11vmin; line-height: 1; color: var(--text); }
+  .celebrate-year { font-size: 44vmin; line-height: 0.95; color: var(--gold); text-shadow: 0 0 8vmin rgba(224, 184, 78, 0.55); }
+  @keyframes celebrateIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) { .ball { transition: none; } .drop-num.pulse, .celebrate-text { animation: none; } }
+
   @media (prefers-reduced-motion: reduce) { .row .bar, .card { transition: none; } }
 </style>
 </head>
@@ -99,8 +143,12 @@
     <div class="brand"><span class="big display">Party Scoreboard</span><span class="small">Round Scorekeeper</span></div>
     <div class="top-right"><span id="countdown"></span><span id="status"><i></i><span id="status-text">Connecting…</span></span><span class="code-pill" id="code-pill"></span><span id="clock"></span></div>
   </div>
-  <div id="grid"></div>
+  <div id="stage">
+    <div id="grid"></div>
+    <aside id="nye" class="nye" hidden aria-label="Midnight countdown"></aside>
+  </div>
 </div>
+<div id="takeover" hidden></div>
 
 <script>
 (function () {
@@ -140,6 +188,8 @@
     }
     tickClock();
     setInterval(tickClock, 1000);
+    nyeTick();
+    setInterval(nyeTick, 250);
   }
 
   function showSetup() {
@@ -210,7 +260,7 @@
     if (gridEl.querySelector(".empty") || gridEl.querySelector(".setup")) gridEl.innerHTML = "";
 
     // Layout follows the screen shape: a TV is wide, but an iPad mirrored to a TV keeps the iPad's shape.
-    var aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    var aspect = gridEl.clientWidth / Math.max(gridEl.clientHeight, 1);
     var cols;
     if (aspect < 1) cols = n <= 3 ? 1 : 2;
     else if (aspect < 1.5) cols = n === 1 ? 1 : n <= 6 ? 2 : 3;
@@ -324,26 +374,193 @@
     return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
   }
 
-  // ---------- clock and midnight countdown ----------
+  // ---------- clock ----------
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function tickClock() {
     var now = new Date();
     document.getElementById("clock").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    var cd = document.getElementById("countdown");
-    if (now.getMonth() === 11 && now.getDate() === 31) {
-      var midnight = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0);
-      var s = Math.max(0, Math.floor((midnight - now) / 1000));
-      var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
-      cd.textContent = s > 3600 * 6 ? "" : "Midnight in " + (h ? h + ":" + pad(m) : m) + ":" + pad(sec);
-      if (s > 3600 * 6) cd.textContent = "";
-    } else if (now.getMonth() === 0 && now.getDate() === 1 && now.getHours() === 0) {
-      cd.textContent = "Happy New Year!";
-    } else {
-      cd.textContent = "";
-    }
     // Idle labels change with time, not with data.
     if (lastTables.length && Math.floor(now.getTime() / 1000) % 15 === 0) render();
+  }
+
+  // ---------- New Year's Eve countdown ----------
+  // Within 4 hours of midnight, and with fewer than 4 tables, a slim tile shows the time and a ball that creeps
+  // down its pole. The last minute takes over the screen while the ball drops, then a short celebration, then the
+  // scoreboard comes back. Add &test=60 to the address to rehearse (midnight is 60 seconds after the page loads);
+  // &test=7200 shows the tile with 2 hours left, and &test=-5 jumps straight to the celebration.
+
+  var TILE_SECONDS = 4 * 3600;
+  var HEADER_SECONDS = 6 * 3600;
+  var DROP_SECONDS = 60;
+  var CELEBRATE_SECONDS = 75;
+  var CREEP = 0.15; // how far down the pole the ball is when the last minute begins
+
+  var testParam = parseInt(new URLSearchParams(location.search).get("test"), 10);
+  var testTarget = (isFinite(testParam) && testParam >= -CELEBRATE_SECONDS && testParam <= HEADER_SECONDS) ? Date.now() + testParam * 1000 : null;
+
+  var nyePhase = "none";
+  var nyeTarget = null;
+  var celebrateDismissed = false;
+  var tileEl = document.getElementById("nye");
+  var overlay = document.getElementById("takeover");
+  var rafId = 0;
+
+  function targetFor(ms) {
+    if (testTarget !== null) return testTarget;
+    var d = new Date(ms);
+    if (d.getMonth() === 11 && d.getDate() === 31) return new Date(d.getFullYear() + 1, 0, 1, 0, 0, 0).getTime();
+    if (d.getMonth() === 0 && d.getDate() === 1) return new Date(d.getFullYear(), 0, 1, 0, 0, 0).getTime();
+    return null;
+  }
+
+  // The year being welcomed: next year until midnight has passed, this year after.
+  function yearLabel() {
+    var d = new Date();
+    return String(d.getMonth() === 0 ? d.getFullYear() : d.getFullYear() + 1);
+  }
+
+  function clockText(sec) {
+    sec = Math.max(0, Math.ceil(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return h ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s);
+  }
+
+  // 0 = top of the pole, 1 = bottom. Slow creep until the last minute, then the real drop.
+  function ballProgress(r) {
+    if (r > DROP_SECONDS) return CREEP * (1 - Math.min(r, TILE_SECONDS) / TILE_SECONDS);
+    return CREEP + (1 - CREEP) * (1 - Math.max(r, 0) / DROP_SECONDS);
+  }
+
+  function poleHtml() { return '<div class="pole"><div class="pole-line"></div><div class="ball"></div></div>'; }
+
+  function setBall(root, p) {
+    var ball = root.querySelector(".ball");
+    if (!ball) return;
+    var pct = (p * 100).toFixed(2);
+    ball.style.top = pct + "%";
+    ball.style.transform = "translate(-50%, -" + pct + "%)";
+  }
+
+  function stopLoop() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+
+  function nyeTick() {
+    var nowMs = Date.now();
+    var T = targetFor(nowMs);
+    var r = T === null ? null : (T - nowMs) / 1000;
+    var phase = "none";
+    if (r !== null) {
+      if (r > HEADER_SECONDS) phase = "none";
+      else if (r > DROP_SECONDS) phase = (r <= TILE_SECONDS && lastTables.length < 4) ? "tile" : "header";
+      else if (r > 0) phase = "drop";
+      else if (r > -CELEBRATE_SECONDS) phase = celebrateDismissed ? "after" : "celebrate";
+      else phase = r > -3600 ? "after" : "none";
+    }
+    nyeTarget = T;
+
+    if (phase !== nyePhase) {
+      var wasTile = nyePhase === "tile";
+      nyePhase = phase;
+      stopLoop();
+      tileEl.hidden = phase !== "tile";
+      if (phase === "tile") {
+        tileEl.innerHTML = '<div class="nye-year display">' + yearLabel() + '</div><div class="pole-wrap">' + poleHtml() +
+          '</div><div class="nye-time" id="nye-time"></div><div class="nye-sub">until midnight</div>';
+      }
+      if (phase === "drop") showDrop();
+      else if (phase === "celebrate") showCelebrate();
+      else hideOverlay();
+      if ((wasTile || phase === "tile") && lastOk) render(); // the tables get more or less room
+    }
+
+    if (phase === "tile") {
+      document.getElementById("nye-time").textContent = clockText(r);
+      setBall(tileEl, ballProgress(r));
+    }
+    var label = phase === "header" ? "Midnight in " + clockText(r) : phase === "after" ? "Happy New Year!" : "";
+    var tag = testTarget !== null && phase !== "none" ? (label ? "TEST · " : "TEST MODE") : "";
+    document.getElementById("countdown").textContent = tag + label;
+  }
+
+  function hideOverlay() {
+    overlay.hidden = true;
+    overlay.innerHTML = "";
+    overlay.onclick = null;
+  }
+
+  function showDrop() {
+    overlay.className = "drop-mode";
+    overlay.hidden = false;
+    overlay.innerHTML = '<div class="drop-pole">' + poleHtml() + '<div class="drop-base display">' + yearLabel() + '</div></div>' +
+      '<div class="drop-text"><div class="drop-label">Midnight in</div><div class="drop-num display" id="drop-num"></div><div class="drop-sub">seconds</div></div>';
+    dropFrame();
+  }
+
+  function dropFrame() {
+    var r = (nyeTarget - Date.now()) / 1000;
+    if (r <= 0) { nyeTick(); return; } // moves on to the celebration
+    setBall(overlay, ballProgress(r));
+    var n = Math.ceil(r);
+    var numEl = document.getElementById("drop-num");
+    if (numEl && numEl.getAttribute("data-n") !== String(n)) {
+      numEl.setAttribute("data-n", String(n));
+      numEl.textContent = n;
+      numEl.classList.toggle("last10", n <= 10);
+      numEl.classList.remove("pulse");
+      void numEl.offsetWidth; // lets the pulse start again
+      numEl.classList.add("pulse");
+    }
+    rafId = requestAnimationFrame(dropFrame);
+  }
+
+  function showCelebrate() {
+    overlay.className = "celebrate-mode";
+    overlay.hidden = false;
+    overlay.innerHTML = '<canvas id="confetti"></canvas><div class="celebrate-text"><div class="celebrate-top display">Happy New Year</div>' +
+      '<div class="celebrate-year display">' + yearLabel() + '</div></div>';
+    overlay.onclick = function () { celebrateDismissed = true; nyeTick(); }; // a tap brings the scoreboard back early
+    startConfetti(document.getElementById("confetti"));
+  }
+
+  function startConfetti(canvas) {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    var colors = ["#E0B84E", "#F3F1E6", "#E2694C", "#86C8A8", "#7FB2FF"];
+    var parts = [];
+    var t0 = Date.now(), lastBurst = 0;
+    function pick() { return colors[Math.floor(Math.random() * colors.length)]; }
+    function burst(x, y) {
+      var c = pick();
+      for (var i = 0; i < 40; i++) {
+        var a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5;
+        parts.push({ spark: true, x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 0.06, life: 1, fade: 0.012 + Math.random() * 0.01, c: c, s: 2 + Math.random() * 2 });
+      }
+    }
+    function loop() {
+      var now = Date.now(), el = now - t0, w = canvas.width, h = canvas.height;
+      if (el < 45000 && parts.length < 600) {
+        for (var i = 0; i < 4; i++) parts.push({ x: Math.random() * w, y: -20, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, g: 0.02, life: 1, fade: 0, c: pick(), s: 6 + Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3 });
+      }
+      if (now - lastBurst > 700 && el < 60000) { lastBurst = now; burst(w * (0.15 + Math.random() * 0.7), h * (0.12 + Math.random() * 0.4)); }
+      ctx.clearRect(0, 0, w, h);
+      parts = parts.filter(function (p) {
+        p.vy += p.g; p.x += p.vx; p.y += p.vy; p.life -= p.fade;
+        if (p.life <= 0 || p.y > h + 30) return false;
+        ctx.globalAlpha = Math.max(p.life, 0);
+        ctx.fillStyle = p.c;
+        if (p.spark) { ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill(); }
+        else { p.rot += p.vr; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); }
+        return true;
+      });
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(loop);
+    }
+    loop();
   }
 
   // ---------- keep the screen on ----------
@@ -353,7 +570,7 @@
       try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(function () {}); } catch (e) {}
     }
     request();
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) { request(); poll(); } });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { request(); poll(); nyeTick(); } });
   }
 
   window.addEventListener("resize", function () { if (lastTables.length) render(); });
