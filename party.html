@@ -38,7 +38,12 @@
   .brand .small { font-size: 2.2vmin; letter-spacing: 0.32em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
   .top-right { display: flex; align-items: center; gap: 2.4vmin; font-size: 2.6vmin; color: var(--soft); text-align: right; }
   #countdown { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
-  #clock { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+  #sound, #vol { font: inherit; font-size: 2vmin; font-weight: 700; color: var(--soft); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.6vmin 1.6vmin; cursor: pointer; white-space: nowrap; }
+  #sound[hidden], #vol[hidden] { display: none; }
+  #sound.needs-tap { color: var(--gold); border-color: var(--gold); animation: soundNudge 2s ease-in-out infinite; }
+  @keyframes soundNudge { 50% { opacity: 0.55; } }
+  @media (max-aspect-ratio: 3/2) { .brand .small { display: none; } }
+  #clock { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
   .code-pill { border: 1px solid var(--line); border-radius: 999px; padding: 0.6vmin 1.6vmin; font-size: 2vmin; letter-spacing: 0.12em; font-weight: 700; color: var(--soft); }
 
   #grid { flex: 1; min-height: 0; display: grid; gap: 1.6vmin; }
@@ -132,7 +137,7 @@
   .celebrate-year { font-size: 44vmin; line-height: 0.95; color: var(--gold); text-shadow: 0 0 8vmin rgba(224, 184, 78, 0.55); }
   @keyframes celebrateIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-  @media (prefers-reduced-motion: reduce) { .ball { transition: none; } .drop-num.pulse, .celebrate-text { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #sound.needs-tap { animation: none; } .ball { transition: none; } .drop-num.pulse, .celebrate-text { animation: none; } }
 
   @media (prefers-reduced-motion: reduce) { .row .bar, .card { transition: none; } }
 </style>
@@ -141,7 +146,7 @@
 <div id="app">
   <div class="top">
     <div class="brand"><span class="big display">Party Scoreboard</span><span class="small">Round Scorekeeper</span></div>
-    <div class="top-right"><span id="countdown"></span><span id="status"><i></i><span id="status-text">Connecting…</span></span><span class="code-pill" id="code-pill"></span><span id="clock"></span></div>
+    <div class="top-right"><span id="countdown"></span><span id="status"><i></i><span id="status-text">Connecting…</span></span><span class="code-pill" id="code-pill"></span><button type="button" id="sound" hidden></button><button type="button" id="vol" hidden></button><span id="clock"></span></div>
   </div>
   <div id="stage">
     <div id="grid"></div>
@@ -188,6 +193,7 @@
     }
     tickClock();
     setInterval(tickClock, 1000);
+    initSound();
     nyeTick();
     setInterval(nyeTick, 250);
   }
@@ -227,6 +233,7 @@
         lastOk = Date.now();
         serverSkew = (data.now || Date.now()) - Date.now();
         lastTables = data.tables || [];
+        soundForChanges(lastTables);
         render();
         setStatus(true);
       })
@@ -374,6 +381,203 @@
     return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
   }
 
+  // ---------- sound ----------
+  // Everything is synthesized in the page (no sound files). Browsers keep audio silent until the page has been
+  // touched once, so the first tap anywhere unlocks it; the button in the header mutes or unmutes.
+
+  var SOUND_KEY = "round-scorekeeper-party-sound-v1";
+  var soundBtn = document.getElementById("sound");
+  var VOL_KEY = "round-scorekeeper-party-volume-v1";
+  var VOLUMES = [{ name: "Low", gain: 0.3 }, { name: "Medium", gain: 0.6 }, { name: "High", gain: 1.0 }];
+  var volBtn = document.getElementById("vol");
+  var audio = { ctx: null, master: null, wanted: true, unlocked: false, vol: 1 };
+  try {
+    audio.wanted = localStorage.getItem(SOUND_KEY) !== "off";
+    var savedVol = parseInt(localStorage.getItem(VOL_KEY), 10);
+    if (savedVol >= 0 && savedVol < VOLUMES.length) audio.vol = savedVol;
+  } catch (e) {}
+
+  function audioSupported() { return !!(window.AudioContext || window.webkitAudioContext); }
+
+  function ensureAudio() {
+    if (!audioSupported()) return false;
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      audio.ctx = new AC();
+      var comp = audio.ctx.createDynamicsCompressor();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = VOLUMES[audio.vol].gain;
+      audio.master.connect(comp);
+      comp.connect(audio.ctx.destination);
+    }
+    if (audio.ctx.state !== "running") { try { audio.ctx.resume(); } catch (e) {} }
+    return true;
+  }
+
+  function canPlay() {
+    if (!audio.wanted || !audio.unlocked || !audio.ctx) return false;
+    if (audio.ctx.state !== "running") { try { audio.ctx.resume(); } catch (e) {} return false; }
+    return true;
+  }
+
+  function updateSoundButton() {
+    if (!audioSupported()) { soundBtn.hidden = true; return; }
+    soundBtn.hidden = false;
+    var needsTap = audio.wanted && !audio.unlocked;
+    soundBtn.classList.toggle("needs-tap", needsTap);
+    soundBtn.textContent = needsTap ? "🔈 Tap for sound" : audio.wanted ? "🔊 Sound on" : "🔇 Sound off";
+    soundBtn.setAttribute("aria-pressed", audio.wanted ? "true" : "false");
+    volBtn.hidden = !(audio.wanted && audio.unlocked);
+    volBtn.textContent = "Volume: " + VOLUMES[audio.vol].name;
+  }
+
+  function initSound() {
+    updateSoundButton();
+    function unlock(e) {
+      if (e.target && e.target.closest && e.target.closest("#sound")) return; // the button has its own handler
+      if (audio.unlocked) return;
+      if (ensureAudio()) { audio.unlocked = true; updateSoundButton(); }
+    }
+    ["pointerdown", "touchend", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
+    volBtn.addEventListener("click", function () {
+      audio.vol = (audio.vol + 1) % VOLUMES.length;
+      try { localStorage.setItem(VOL_KEY, String(audio.vol)); } catch (e) {}
+      if (audio.master) audio.master.gain.value = VOLUMES[audio.vol].gain;
+      updateSoundButton();
+      sndChime(); // a sample at the new level
+    });
+    soundBtn.addEventListener("click", function () {
+      if (!ensureAudio()) return;
+      if (!audio.unlocked) audio.unlocked = true;       // this tap is the unlock
+      else audio.wanted = !audio.wanted;
+      try { localStorage.setItem(SOUND_KEY, audio.wanted ? "on" : "off"); } catch (e) {}
+      updateSoundButton();
+      if (audio.wanted) sndChime();                     // so you can hear that it works
+    });
+  }
+
+  function tone(freq, at, dur, type, vol, freqEnd) {
+    var c = audio.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, at);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, at + dur);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g);
+    g.connect(audio.master);
+    o.start(at);
+    o.stop(at + dur + 0.05);
+  }
+
+  function noiseBurst(at, dur, vol, freq, type) {
+    var c = audio.ctx, len = Math.max(1, Math.floor(c.sampleRate * dur));
+    var buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf;
+    f.type = type || "bandpass";
+    f.frequency.value = freq;
+    g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(audio.master);
+    src.start(at);
+  }
+
+  function bell(freq, at, vol, dur) {
+    tone(freq, at, dur, "sine", vol);
+    tone(freq * 2, at, dur * 0.6, "sine", vol * 0.35);
+  }
+
+  // A small chime: confirms sound is on, and opens the last minute.
+  function sndChime() {
+    if (!canPlay()) return;
+    var t = audio.ctx.currentTime + 0.02;
+    bell(784, t, 0.22, 0.5);
+    bell(1175, t + 0.14, 0.2, 0.7);
+  }
+
+  // One tick per second in the last ten; the last three are higher and firmer.
+  function sndTick(n) {
+    if (!canPlay()) return;
+    var t = audio.ctx.currentTime + 0.01;
+    if (n <= 3) { tone(1318, t, 0.22, "triangle", 0.4); tone(659, t, 0.22, "sine", 0.25); }
+    else tone(880, t, 0.1, "triangle", 0.26);
+  }
+
+  // Midnight: a bright rising run, a held chord, and a second flourish.
+  function sndMidnight() {
+    if (!canPlay()) return;
+    var t = audio.ctx.currentTime + 0.03;
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, t + i * 0.09, 0.5, "triangle", 0.3); tone(f, t + i * 0.09, 0.4, "sawtooth", 0.06); });
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f) { tone(f, t + 0.4, 1.6, "triangle", 0.2); tone(f / 2, t + 0.4, 1.6, "sine", 0.18); });
+    [783.99, 987.77, 1174.66, 1567.98].forEach(function (f, i) { bell(f, t + 1.0 + i * 0.1, 0.22, 1.2); });
+    [0.1, 0.55, 1.0, 1.45, 1.9].forEach(function (d, i) { fireworkBoom(t + d, 0.7 + (i % 2) * 0.3); });
+  }
+
+  // Fireworks: a rocket whistles up, then bursts with a low thump, a sharp crack and a shower of crackles.
+  function sndLaunch() {
+    if (!canPlay()) return;
+    var t = audio.ctx.currentTime + 0.01;
+    tone(500 + Math.random() * 300, t, 0.48, "sine", 0.05, 2200 + Math.random() * 800);
+    noiseBurst(t, 0.48, 0.05, 5000, "highpass");
+  }
+
+  function fireworkBoom(at, vol) {
+    tone(140, at, 0.7, "sine", 0.7 * vol, 28);                  // the thump you feel
+    noiseBurst(at, 0.6, 0.55 * vol, 350, "lowpass");             // the rumble
+    noiseBurst(at, 0.09, 0.4 * vol, 3500, "highpass");           // the sharp crack
+    var n = 22 + Math.floor(Math.random() * 22);                 // the crackle as the sparks fall
+    for (var i = 0; i < n; i++) noiseBurst(at + 0.12 + Math.pow(Math.random(), 1.5) * 1.5, 0.012 + Math.random() * 0.015, (0.12 + Math.random() * 0.12) * vol, 4500 + Math.random() * 4000, "highpass");
+  }
+
+  function sndBoom() {
+    if (!canPlay()) return;
+    fireworkBoom(audio.ctx.currentTime + 0.01, 0.55 + Math.random() * 0.45);
+  }
+
+  // Someone won a round: a two-note ding.
+  function sndRound() {
+    if (!canPlay()) return;
+    var t = audio.ctx.currentTime + 0.02;
+    bell(880, t, 0.3, 0.55);
+    bell(1318.5, t + 0.17, 0.3, 0.8);
+  }
+
+  // Someone won the game: a short fanfare, then applause.
+  function sndWin() {
+    if (!canPlay()) return;
+    var t = audio.ctx.currentTime + 0.03, c4 = 523.25, e5 = 659.25, g5 = 783.99, c6 = 1046.5;
+    function brass(f, at, dur) { tone(f, at, dur, "sawtooth", 0.1); tone(f, at, dur, "triangle", 0.2); }
+    brass(c4, t, 0.14); brass(c4, t + 0.17, 0.14); brass(c4, t + 0.34, 0.14);
+    brass(e5 * 0.5, t + 0.51, 0.34);
+    brass(c4, t + 0.9, 0.14);
+    brass(e5 * 0.5, t + 1.07, 0.14);
+    brass(g5, t + 1.25, 1.5); brass(c4, t + 1.25, 1.5); brass(e5, t + 1.25, 1.5);
+    bell(c6, t + 1.3, 0.2, 1.8);
+    for (var i = 0; i < 70; i++) noiseBurst(t + 1.3 + Math.random() * 2.6, 0.06 + Math.random() * 0.05, 0.12, 1500 + Math.random() * 3000);
+  }
+
+  // Remembers each table's round count and finish, so only changes (not the first look) make a sound.
+  var tableState = {};
+  var statePrimed = false;
+  function soundForChanges(tables) {
+    var gameWon = false, roundWon = false, seen = {};
+    tables.forEach(function (t) {
+      seen[t.id] = true;
+      var prev = tableState[t.id];
+      if (statePrimed && prev) {
+        if (t.over && !prev.over) gameWon = true;
+        else if (!t.over && t.rounds.length > prev.rounds) roundWon = true;
+      }
+      tableState[t.id] = { rounds: t.rounds.length, over: !!t.over };
+    });
+    Object.keys(tableState).forEach(function (id) { if (!seen[id]) delete tableState[id]; });
+    statePrimed = true;
+    if (nyePhase === "drop" || nyePhase === "celebrate") return; // the countdown has the stage
+    if (gameWon) sndWin();
+    else if (roundWon) sndRound();
+  }
+
   // ---------- clock ----------
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -512,6 +716,8 @@
       numEl.classList.remove("pulse");
       void numEl.offsetWidth; // lets the pulse start again
       numEl.classList.add("pulse");
+      if (n <= 10) sndTick(n);
+      else if (n === 60) sndChime();
     }
     rafId = requestAnimationFrame(dropFrame);
   }
@@ -522,6 +728,7 @@
     overlay.innerHTML = '<canvas id="confetti"></canvas><div class="celebrate-text"><div class="celebrate-top display">Happy New Year</div>' +
       '<div class="celebrate-year display">' + yearLabel() + '</div></div>';
     overlay.onclick = function () { celebrateDismissed = true; nyeTick(); }; // a tap brings the scoreboard back early
+    if (nyeTarget - Date.now() > -5000) sndMidnight(); // not when joining the celebration late
     startConfetti(document.getElementById("confetti"));
   }
 
@@ -546,7 +753,11 @@
       if (el < 45000 && parts.length < 600) {
         for (var i = 0; i < 4; i++) parts.push({ x: Math.random() * w, y: -20, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, g: 0.02, life: 1, fade: 0, c: pick(), s: 6 + Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3 });
       }
-      if (now - lastBurst > 700 && el < 60000) { lastBurst = now; burst(w * (0.15 + Math.random() * 0.7), h * (0.12 + Math.random() * 0.4)); }
+      if (now - lastBurst > 700 && el < 60000) { lastBurst = now; var bx = w * (0.15 + Math.random() * 0.7), by = h * (0.12 + Math.random() * 0.4);
+        if (el < 25000 && Math.random() < 0.7) {
+          sndLaunch();
+          setTimeout(function () { if (overlay.hidden) return; burst(bx, by); sndBoom(); }, 450);
+        } else burst(bx, by); }
       ctx.clearRect(0, 0, w, h);
       parts = parts.filter(function (p) {
         p.vy += p.g; p.x += p.vx; p.y += p.vy; p.life -= p.fade;
